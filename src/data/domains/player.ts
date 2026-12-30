@@ -1,4 +1,4 @@
-import { getDb } from "../db";
+import { getDb, prepareLookup } from "../db";
 import { Player, RawPlayer, MergedPlayerData, PartyCategory, PlayerPartyGroup, Account, PlayerParty, DailyChallengePointListEntry, DailyChallengePointListCampaign, RawDailyChallengePointListEntry, RawDailyChallengePointListCampaign, PlayerRushEventPlayedParty, RawPlayerRushEventPlayedParty, UserRushEventPlayedParty } from "../types";
 import { getServerTime, getServerDate } from "../../utils";
 import { getDefaultPlayerData } from "../utils/default-player";
@@ -359,6 +359,16 @@ export function getAccountFromPlayerIdSync(
     return raw === undefined ? null : getAccountSync(raw.account_id)
 }
 
+const playerById = prepareLookup(`
+    SELECT id, stamina, stamina_heal_time, boost_point, boss_boost_point,
+        transition_state, role, name, last_login_time, comment,
+        vmoney, free_vmoney, rank_point, star_crumb,
+        bond_token, exp_pool, exp_pooled_time, leader_character_id, party_slot,
+        degree_id, birth, free_mana, paid_mana, enable_auto_3x, total_stamina_used, total_powerflips, total_dashes, total_mana_obtained, max_combo_achieved, total_login_days, last_daily_challenge_real_business_day, tutorial_step, tutorial_skip_flag, tutorial_gacha_character_id
+    FROM players
+    WHERE id = ?
+`)
+
 /**
  * Converts a RawPlayer into a Player
  * 
@@ -409,15 +419,7 @@ function buildPlayer(
 export function getPlayerSync(
     playerId: number
 ): Player | null {
-    const raw = getDb().prepare(`
-    SELECT id, stamina, stamina_heal_time, boost_point, boss_boost_point,
-        transition_state, role, name, last_login_time, comment,
-        vmoney, free_vmoney, rank_point, star_crumb,
-        bond_token, exp_pool, exp_pooled_time, leader_character_id, party_slot,
-        degree_id, birth, free_mana, paid_mana, enable_auto_3x, total_stamina_used, total_powerflips, total_dashes, total_mana_obtained, max_combo_achieved, total_login_days, last_daily_challenge_real_business_day, tutorial_step, tutorial_skip_flag, tutorial_gacha_character_id
-    FROM players
-    WHERE id = ?    
-    `).get(playerId) as RawPlayer | undefined
+    const raw = playerById().get(playerId) as RawPlayer | undefined
 
     if (raw === undefined) return null
 

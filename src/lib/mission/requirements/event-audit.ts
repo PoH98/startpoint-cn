@@ -105,15 +105,36 @@ function isSafeDefinition(
     }
 }
 
+type GeneratedRule = { missionId?: unknown; patternType?: unknown; role?: unknown }
+const rulesByAsset = new WeakMap<readonly unknown[], ReadonlyMap<number, GeneratedRule>>()
+
+function findGeneratedRule(rows: readonly unknown[], missionId: number): GeneratedRule | undefined {
+    const cached = rulesByAsset.get(rows)
+    if (cached) return cached.get(missionId)
+    if (!Object.isFrozen(rows)) {
+        return rows.find(row => row !== null && typeof row === "object" && !Array.isArray(row)
+            && (row as GeneratedRule).missionId === missionId) as GeneratedRule | undefined
+    }
+    const index = new Map<number, GeneratedRule>()
+    let immutable = true
+    for (const row of rows) {
+        if (row === null || typeof row !== "object" || Array.isArray(row)) continue
+        immutable &&= Object.isFrozen(row)
+        const rule = row as GeneratedRule
+        const id = rule.missionId
+        // Preserve the first match if custom content contains duplicate IDs.
+        if (typeof id === "number" && !index.has(id)) index.set(id, rule)
+    }
+    if (immutable) rulesByAsset.set(rows, index)
+    return index.get(missionId)
+}
+
 function isGeneratedMultiRule(catalog: MissionCatalog, definition: MissionMasterDefinition): boolean {
     const asset = getEventBattleRuleAsset(catalog)
     if (!asset || typeof asset !== "object" || Array.isArray(asset)) return false
     const rawRules = (asset as { rules?: unknown }).rules
     if (!Array.isArray(rawRules)) return false
-    const rule = rawRules.find(entry => (
-        entry !== null && typeof entry === "object" && !Array.isArray(entry)
-        && (entry as { missionId?: unknown }).missionId === definition.missionId
-    )) as { patternType?: unknown; role?: unknown } | undefined
+    const rule = findGeneratedRule(rawRules, definition.missionId)
     if (!rule) return false
     return Number(definition.row[2]) === rule.patternType
         && definition.row[11] === "(None)"

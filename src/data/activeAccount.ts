@@ -165,6 +165,8 @@ export function removeAccountFromAdminState(accountId: number, playerIds: number
 export function resolvePlayerIdSync(accountId: number): number | null {
     const playerIds = getAccountPlayersSync(accountId);
     if (!playerIds.length) return null;
+    // A saved preference can only affect the choice between multiple players.
+    if (playerIds.length === 1) return playerIds[0];
     const state = readState();
     const preferredId = state.defaultPlayers[accountId];
     return (preferredId && playerIds.includes(preferredId)) ? preferredId : playerIds[0];

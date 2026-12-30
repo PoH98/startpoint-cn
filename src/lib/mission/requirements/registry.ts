@@ -12,6 +12,13 @@ import type {
 const EMPTY_REFS: readonly MissionRef[] = Object.freeze([])
 const registryByCatalog = new WeakMap<MissionCatalog, MissionFactRequirementRegistry>()
 
+export function isCatalogRequirementRegistry(
+    catalog: MissionCatalog,
+    registry: MissionFactRequirementRegistry,
+): boolean {
+    return registryByCatalog.get(catalog) === registry
+}
+
 function missionKey(category: number, missionId: number): string {
     return `${category}:${missionId}`
 }

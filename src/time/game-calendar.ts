@@ -81,10 +81,15 @@ export function createGameCalendarPolicy(utcOffsetMinutes: number): GameCalendar
         throw new GameCalendarError("invalid game calendar UTC offset minutes")
     }
     const offsetMinutes = utcOffsetMinutes
+    // Mission windows reuse master timestamps. Keep validated values local to
+    // this fixed offset and bound memory across content reloads.
+    const masterEpochs = new Map<string, number>()
 
     return Object.freeze({
         utcOffsetMinutes: offsetMinutes,
         parseMasterTimestamp(value: string): number {
+            const cached = masterEpochs.get(value)
+            if (cached !== undefined) return cached
             const match = MASTER_TIMESTAMP.exec(value)
             if (match === null) throw new GameCalendarError("invalid master timestamp")
             const year = Number(match[1])
@@ -105,7 +110,12 @@ export function createGameCalendarPolicy(utcOffsetMinutes: number): GameCalendar
             const wall = new Date(0)
             wall.setUTCFullYear(year, month1 - 1, day)
             wall.setUTCHours(hour, minute, second, 0)
-            return wall.getTime() - offsetMinutes * MS_PER_MINUTE
+            const epoch = wall.getTime() - offsetMinutes * MS_PER_MINUTE
+            if (typeof value === "string") {
+                if (masterEpochs.size >= 2048) masterEpochs.clear()
+                masterEpochs.set(value, epoch)
+            }
+            return epoch
         },
         formatMasterTimestamp(epochMs: number): string {
             requireFiniteEpoch(epochMs)

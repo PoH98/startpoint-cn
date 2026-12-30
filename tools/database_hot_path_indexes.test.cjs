@@ -17,6 +17,65 @@ const { resolveRuntimeDataPaths } = require("../src/runtime/data-paths")
 
 const INDEX_CASES = [
     {
+        name: "idx_players_options_player_id",
+        table: "players_options",
+        columns: [["player_id", 0]],
+        query: `
+            SELECT key, value FROM players_options
+            WHERE player_id = ? AND key NOT LIKE 'profile.%' AND key NOT LIKE 'server.%'
+        `,
+        parameters: fixture => [fixture.playerId],
+    },
+    {
+        name: "idx_periodic_reward_points_player_id",
+        table: "players_periodic_reward_points",
+        columns: [["player_id", 0], ["id", 0]],
+        query: "SELECT id, point FROM players_periodic_reward_points WHERE player_id = ? ORDER BY id",
+        parameters: fixture => [fixture.playerId],
+    },
+    {
+        name: "idx_triggered_tutorials_player_id",
+        table: "players_triggered_tutorials",
+        columns: [["player_id", 0]],
+        query: "SELECT id FROM players_triggered_tutorials WHERE player_id = ?",
+        parameters: fixture => [fixture.playerId],
+    },
+    {
+        name: "idx_active_missions_player_id",
+        table: "players_active_missions",
+        columns: [["player_id", 0]],
+        query: "SELECT id, progress FROM players_active_missions WHERE player_id = ?",
+        parameters: fixture => [fixture.playerId],
+    },
+    {
+        name: "idx_active_mission_stages_player_id",
+        table: "players_active_missions_stages",
+        columns: [["player_id", 0]],
+        query: "SELECT id, status, mission_id FROM players_active_missions_stages WHERE player_id = ?",
+        parameters: fixture => [fixture.playerId],
+    },
+    {
+        name: "idx_drawn_quests_player_id",
+        table: "players_drawn_quests",
+        columns: [["player_id", 0]],
+        query: "SELECT category_id, quest_id, odds_id FROM players_drawn_quests WHERE player_id = ?",
+        parameters: fixture => [fixture.playerId],
+    },
+    ...["party_groups", "parties"].map(name => ({
+        name: `idx_${name}_player_category`,
+        table: `players_${name}`,
+        columns: [["player_id", 0], ["category", 0]],
+        query: `SELECT * FROM players_${name} WHERE player_id = ? AND category IN (?)`,
+        parameters: fixture => [fixture.playerId, 1],
+    })),
+    {
+        name: "idx_daily_challenge_entries_player_id",
+        table: "daily_challenge_point_list_entries",
+        columns: [["player_id", 0]],
+        query: "SELECT id, point FROM daily_challenge_point_list_entries WHERE player_id = ?",
+        parameters: fixture => [fixture.playerId],
+    },
+    {
         name: "idx_players_items_player_id",
         table: "players_items",
         columns: [["player_id", 0], ["id", 0]],
@@ -70,6 +129,17 @@ const INDEX_CASES = [
             WHERE player_id = ?
         `,
         parameters: fixture => [fixture.playerId],
+    },
+    {
+        name: "idx_category_stages_player_category_mission",
+        table: "players_category_mission_stages",
+        columns: [["player_id", 0], ["category", 0], ["mission_id", 0], ["id", 0]],
+        query: `
+            SELECT id, status, mission_id
+            FROM players_category_mission_stages
+            WHERE player_id = ? AND category = ? AND mission_id IN (?, ?, ?)
+        `,
+        parameters: fixture => [fixture.playerId, fixture.category, 2, 6, 10],
     },
     {
         name: "idx_category_missions_player_category",
@@ -190,9 +260,20 @@ function seedHotPathTables(database, playerIds) {
             id, level, enhancement_level, protection, stack, player_id
         ) VALUES (?, 1, 0, 0, 1, ?)
     `)
+    const insertTutorial = database.prepare("INSERT INTO players_triggered_tutorials (id, player_id) VALUES (?, ?)")
+    const insertActiveMission = database.prepare(`
+        INSERT INTO players_active_missions (id, progress, player_id) VALUES (?, 1, ?)
+    `)
+    const insertActiveStage = database.prepare(`
+        INSERT INTO players_active_missions_stages (id, status, player_id, mission_id) VALUES (1, 1, ?, ?)
+    `)
     const insertCategoryMission = database.prepare(`
         INSERT INTO players_category_missions (category, id, progress, player_id)
         VALUES (?, ?, ?, ?)
+    `)
+    const insertCategoryStage = database.prepare(`
+        INSERT INTO players_category_mission_stages (category, id, status, player_id, mission_id)
+        VALUES (?, 1, 1, ?, ?)
     `)
     const insertMail = database.prepare(`
         INSERT INTO players_mails (
@@ -206,14 +287,35 @@ function seedHotPathTables(database, playerIds) {
         ) VALUES (?, 1, ?, 1, 0, ?)
     `)
 
+    const cloneDefaultRows = [
+        "players_options",
+        "daily_challenge_point_list_entries",
+        "players_party_groups",
+        "players_parties",
+        "players_drawn_quests",
+        "players_periodic_reward_points",
+    ].map(table => {
+        const projection = database.pragma(`table_info(${table})`)
+            .map(column => column.name === "player_id" ? "?" : column.name)
+        return database.prepare(`
+            INSERT INTO ${table} SELECT ${projection.join(", ")} FROM ${table} WHERE player_id = ?
+        `)
+    })
     database.transaction(() => {
         for (const playerId of playerIds) {
+            if (playerId !== playerIds[0]) {
+                for (const clone of cloneDefaultRows) clone.run(playerId, playerIds[0])
+            }
             for (let entry = 1; entry <= 24; entry += 1) {
                 const timestamp = `2024-08-${String((entry % 28) + 1).padStart(2, "0")} 12:00:00`
                 insertItem.run(entry, entry * 10, playerId)
                 insertCharacter.run(entry, timestamp, timestamp, playerId)
                 insertEquipment.run(entry, playerId)
+                insertTutorial.run(entry, playerId)
+                insertActiveMission.run(entry, playerId)
+                insertActiveStage.run(playerId, entry)
                 insertCategoryMission.run((entry % 4) + 1, entry, entry * 2, playerId)
+                insertCategoryStage.run((entry % 4) + 1, playerId, entry)
                 for (let boardIndex = 1; boardIndex <= 3; boardIndex += 1) {
                     insertBondToken.run(boardIndex, playerId, entry)
                 }

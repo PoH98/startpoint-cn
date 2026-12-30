@@ -191,6 +191,53 @@ export {
     readAwakeRequestContextCategoryMissions,
 }
 
+// Only the full mission graph is shared. Scoped requests and all player facts
+// remain request-local. A content reload creates a new registry.
+const fullPlans = new WeakMap<ReturnType<typeof getMissionFactRequirementRegistry>, {
+    collected: ReturnType<typeof collectSupportedAwakeMissionIds>
+    missionIdsByCharacter: ReadonlyMap<number, readonly number[]>
+}>()
+
+function getAwakeMissionPlan(
+    catalog: ReturnType<typeof getMissionCatalog>,
+    requirementRegistry: ReturnType<typeof getMissionFactRequirementRegistry>,
+    effectiveScopeCharacterIds: readonly number[] | undefined,
+    seededMissionIds: readonly number[],
+) {
+    if (effectiveScopeCharacterIds === undefined) {
+        const cached = fullPlans.get(requirementRegistry)
+        if (cached) return cached
+    }
+    const requestedMissionIds = effectiveScopeCharacterIds === undefined
+        ? [...catalog.getMissionIds(CATEGORY)]
+        : [
+            ...seededMissionIds,
+            ...effectiveScopeCharacterIds.flatMap(characterId => {
+                const missionIds = catalog.getAwakeMissionIdsByCharacter(characterId)
+                for (const missionId of missionIds) {
+                    if (getCharacterIdFromMission(missionId) !== String(characterId)) {
+                        throw new Error(
+                            `Conflicting Awake Catalog index for character ${characterId}`,
+                        )
+                    }
+                }
+                return missionIds
+            }),
+        ]
+    const normalizedMissionIds = [...new Set(requestedMissionIds)].sort((left, right) => left - right)
+    const collected = collectSupportedAwakeMissionIds(normalizedMissionIds, requirementRegistry)
+    const missionIdsByCharacter = new Map<number, readonly number[]>()
+    for (const missionId of collected.candidates) {
+        const characterId = Number(getCharacterIdFromMission(missionId))
+        const missionIds = missionIdsByCharacter.get(characterId) ?? []
+        missionIdsByCharacter.set(characterId, Object.freeze([...missionIds, missionId]))
+    }
+
+    const plan = { collected, missionIdsByCharacter }
+    if (effectiveScopeCharacterIds === undefined) fullPlans.set(requirementRegistry, plan)
+    return plan
+}
+
 export function createAwakeRequestContext(
     options: CreateAwakeRequestContextOptions,
 ): AwakeRequestContext {
@@ -216,24 +263,9 @@ export function createAwakeRequestContext(
             effectiveScopeCharacterIds,
             [...unlocks.keys()].map(Number),
         )
-    const requestedMissionIds = effectiveScopeCharacterIds === undefined
-        ? [...catalog.getMissionIds(CATEGORY)]
-        : [
-            ...seededMissionIds,
-            ...effectiveScopeCharacterIds.flatMap(characterId => {
-                const missionIds = catalog.getAwakeMissionIdsByCharacter(characterId)
-                for (const missionId of missionIds) {
-                    if (getCharacterIdFromMission(missionId) !== String(characterId)) {
-                        throw new Error(
-                            `Conflicting Awake Catalog index for character ${characterId}`,
-                        )
-                    }
-                }
-                return missionIds
-            }),
-        ]
-    const normalizedMissionIds = [...new Set(requestedMissionIds)].sort((left, right) => left - right)
-    const collected = collectSupportedAwakeMissionIds(normalizedMissionIds, requirementRegistry)
+    const { collected, missionIdsByCharacter } = getAwakeMissionPlan(
+        catalog, requirementRegistry, effectiveScopeCharacterIds, seededMissionIds,
+    )
     const categoryMissions = cloneCategoryMissions(
         getPlayerCategoryMissionsByIdsSync(playerId, CATEGORY, collected.closure),
     )
@@ -302,13 +334,6 @@ export function createAwakeRequestContext(
         ...[...unlocks.keys()].map(Number),
     ])
     for (const characterId of readinessCharacterIds) resolver.getBaseReadiness(characterId)
-    const missionIdsByCharacter = new Map<number, readonly number[]>()
-    for (const missionId of collected.candidates) {
-        const characterId = Number(getCharacterIdFromMission(missionId))
-        const missionIds = missionIdsByCharacter.get(characterId) ?? []
-        missionIdsByCharacter.set(characterId, Object.freeze([...missionIds, missionId]))
-    }
-
     return new DefaultAwakeRequestContext(
         playerId,
         evaluationTime,

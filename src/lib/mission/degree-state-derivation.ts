@@ -145,25 +145,29 @@ function finishedQuestIds(progress: Record<string, DegreeQuestProgress>): Record
 }
 
 function completedEpisodeChapters(
-    progress: Record<string, DegreeQuestProgress>,
+    finished: Record<number, ReadonlySet<number>>,
     tables: DegreeContentTables,
 ): ReadonlySet<number> {
+    if (!finished[1]?.size || !finished[4]?.size) return readonlySet()
     const main = asTable(tables.mainQuest)
     const ex = asTable(tables.exQuest)
     if (!main || !ex) return readonlySet()
-    const finished = finishedQuestIds(progress)
-    const chapters = new Set<number>()
-    for (const questId of [...Object.keys(main), ...Object.keys(ex)].map(Number)) {
-        const chapter = Math.floor(questId / 1_000_000)
-        if (Number.isSafeInteger(questId) && chapter >= 1 && chapter <= 12) chapters.add(chapter)
+    // Visit each table once. A missing chapter in either section is incomplete.
+    function completionByChapter(table: object, cleared: ReadonlySet<number>) {
+        const chapters = new Map<number, boolean>()
+        for (const key of Object.keys(table)) {
+            const id = Number(key)
+            const chapter = Math.floor(id / 1_000_000)
+            if (!(chapter >= 1 && chapter <= 12)) continue
+            if (chapters.get(chapter) !== false) chapters.set(chapter, cleared.has(id))
+        }
+        return chapters
     }
+    const mainChapters = completionByChapter(main, finished[1])
+    const exChapters = completionByChapter(ex, finished[4])
     const completed = new Set<number>()
-    for (const chapter of chapters) {
-        const mainIds = Object.keys(main).map(Number).filter(id => Math.floor(id / 1_000_000) === chapter)
-        const exIds = Object.keys(ex).map(Number).filter(id => Math.floor(id / 1_000_000) === chapter)
-        if (mainIds.length > 0 && exIds.length > 0
-            && mainIds.every(id => finished[1]?.has(id))
-            && exIds.every(id => finished[4]?.has(id))) completed.add(chapter)
+    for (const [chapter, cleared] of mainChapters) {
+        if (cleared && exChapters.get(chapter)) completed.add(chapter)
     }
     return readonlySet(completed)
 }
@@ -260,7 +264,7 @@ export function deriveDegreeStats(
         bondedCharacterIds,
         secondManaBoardNodeCount: secondBoard.nodeCount,
         secondManaBoardCompletedCharacterIds: secondBoard.completed,
-        episodeCompletedChapters: completedEpisodeChapters(questProgress, tables),
+        episodeCompletedChapters: completedEpisodeChapters(finishedBySection, tables),
         practiceSsQuestIds,
         treasureShopPurchaseCount,
         bossBattleSuperQuestByMission: readonlyMap(bossBattleSuperQuestByMission),

@@ -53,19 +53,21 @@ const firstPlayerId = insertDefaultPlayerSync(account.id).id
 // exercise the state-present read path rather than the ENOENT branch.
 saveAccountDefaultPlayer(account.id, firstPlayerId)
 
-test("repeated state reads validate with a single stat instead of the full syscall chain", () => {
-    assert.equal(resolvePlayerIdSync(account.id), firstPlayerId, "first read resolves via the full path")
+test("single-save resolution skips state file access", () => {
+    resetCounts()
+    assert.equal(resolvePlayerIdSync(account.id), firstPlayerId)
+    assert.equal(countedTotal(), 0)
+})
+
+test("multiple saves validate the cached preference and observe admin writes", () => {
+    const secondPlayerId = insertDefaultPlayerSync(account.id).id
+    assert.equal(resolvePlayerIdSync(account.id), firstPlayerId)
 
     resetCounts()
     resolvePlayerIdSync(account.id)
     const syscalls = countedTotal()
     assert.ok(syscalls <= 2,
         `cached read must not replay the ~13-syscall chain (got ${syscalls}: ${COUNTED.map(name => `${name}=${counts[name]}`).join(", ")})`)
-})
-
-test("in-process admin writes are visible to the next read", () => {
-    const secondPlayerId = insertDefaultPlayerSync(account.id).id
-    assert.equal(resolvePlayerIdSync(account.id), firstPlayerId)
 
     saveAccountDefaultPlayer(account.id, secondPlayerId)
     assert.equal(resolvePlayerIdSync(account.id), secondPlayerId,

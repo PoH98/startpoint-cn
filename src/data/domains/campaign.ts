@@ -26,25 +26,34 @@ function getStoredPlayerPeriodicRewardPointsSync(
 }
 
 export function ensureActivityPeriodicRewardPointsSync(playerId: number): void {
-    const existingIds = new Set(
-        getStoredPlayerPeriodicRewardPointsSync(playerId).map(entry => entry.id),
-    )
+    fillMissingPeriodicPoints(playerId, getStoredPlayerPeriodicRewardPointsSync(playerId))
+}
+
+function fillMissingPeriodicPoints(
+    playerId: number,
+    existing: readonly PlayerPeriodicRewardPoint[],
+    definitions = getActivityPeriodicRewardPointDefinitions(),
+): boolean {
+    const existingIds = new Set(existing.map(entry => entry.id))
+    const missing = definitions.filter(entry => !existingIds.has(entry.id))
+    if (missing.length === 0) return false
     const insert = getDb().prepare(`
     INSERT OR IGNORE INTO players_periodic_reward_points (id, point, player_id)
     VALUES (?, ?, ?)
     `)
-    for (const { id, definition } of getActivityPeriodicRewardPointDefinitions()) {
-        if (existingIds.has(id)) continue
+    for (const { id, definition } of missing) {
         insert.run(id, definition.recoveryPoint, playerId)
     }
+    return true
 }
 
 export function recoverActivityPeriodicRewardPointsSync(playerId: number): void {
-    const definitions = new Map(getActivityPeriodicRewardPointDefinitions().map(
+    const activityPoints = getActivityPeriodicRewardPointDefinitions()
+    const definitions = new Map(activityPoints.map(
         ({ id, definition }) => [id, definition] as const,
     ))
     const existing = getStoredPlayerPeriodicRewardPointsSync(playerId)
-    ensureActivityPeriodicRewardPointsSync(playerId)
+    fillMissingPeriodicPoints(playerId, existing, activityPoints)
     const update = getDb().prepare(`
     UPDATE players_periodic_reward_points
     SET point = ?
@@ -88,8 +97,10 @@ export function consumePeriodicRewardPointSync(
 export function getPlayerPeriodicRewardPointsSync(
     playerId: number
 ): PlayerPeriodicRewardPoint[] {
-    ensureActivityPeriodicRewardPointsSync(playerId)
-    return getStoredPlayerPeriodicRewardPointsSync(playerId)
+    const existing = getStoredPlayerPeriodicRewardPointsSync(playerId)
+    return fillMissingPeriodicPoints(playerId, existing)
+        ? getStoredPlayerPeriodicRewardPointsSync(playerId)
+        : existing
 }
 
 function insertPlayerPeriodicRewardPointsSync(

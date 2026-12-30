@@ -14,12 +14,13 @@ const path = require("node:path")
 const fixtureDataDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "mission-degree-fixture-db-"))
 const previousFixtureDataDirectory = process.env.DATA_DIR
 process.env.DATA_DIR = fixtureDataDirectory
+const { initializeDatabase, closeDatabase } = require("../../src/data")
 process.once("exit", () => {
+    closeDatabase()
     if (previousFixtureDataDirectory === undefined) delete process.env.DATA_DIR
     else process.env.DATA_DIR = previousFixtureDataDirectory
     fs.rmSync(fixtureDataDirectory, { recursive: true, force: true })
 })
-const { initializeDatabase } = require("../../src/data")
 initializeDatabase()
 
 const { productionContentSnapshotProvider } = require("../../src/content/runtime/content-snapshot")

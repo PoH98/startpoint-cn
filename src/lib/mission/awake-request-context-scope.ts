@@ -52,6 +52,33 @@ export function normalizeAwakeDirectMissionIds(
     return Object.freeze([...normalized].sort((left, right) => left - right))
 }
 
+const parentsByEntries = new WeakMap<
+    MissionFactRequirementRegistry["entries"],
+    ReadonlyMap<number, readonly number[]>
+>()
+
+function getAwakeParents(entries: MissionFactRequirementRegistry["entries"]) {
+    const cached = parentsByEntries.get(entries)
+    if (cached) return cached
+    const parents = new Map<number, number[]>()
+    let immutable = Object.isFrozen(entries)
+    for (const entry of entries) {
+        immutable &&= Object.isFrozen(entry)
+        if (entry.category !== CATEGORY) continue
+        const dependencies = entry.requirement.missionDependencies
+        immutable &&= Object.isFrozen(entry.requirement) && Object.isFrozen(dependencies)
+        for (const dependency of dependencies) {
+            immutable &&= Object.isFrozen(dependency)
+            if (dependency.category !== CATEGORY) continue
+            const ids = parents.get(dependency.missionId) ?? []
+            ids.push(entry.missionId)
+            parents.set(dependency.missionId, ids)
+        }
+    }
+    if (immutable) parentsByEntries.set(entries, parents)
+    return parents
+}
+
 export function collectAwakeMissionIdsFromSeeds(
     seeds: AwakeMissionSeeds,
     requirementRegistry: MissionFactRequirementRegistry,
@@ -62,20 +89,11 @@ export function collectAwakeMissionIdsFromSeeds(
             if (ref.category === CATEGORY) missionIds.add(ref.missionId)
         }
     }
-    let addedParent = true
-    while (addedParent) {
-        addedParent = false
-        for (const entry of requirementRegistry.entries) {
-            if (entry.category !== CATEGORY || missionIds.has(entry.missionId)) continue
-            const hasSelectedDependency = entry.requirement.missionDependencies.some(
-                dependency => dependency.category === CATEGORY
-                    && missionIds.has(dependency.missionId),
-            )
-            if (hasSelectedDependency) {
-                missionIds.add(entry.missionId)
-                addedParent = true
-            }
-        }
+    if (missionIds.size === 0) return Object.freeze([])
+    const parents = getAwakeParents(requirementRegistry.entries)
+    // Set iteration visits newly added parents once, including nested parents.
+    for (const id of missionIds) {
+        for (const parent of parents.get(id) ?? []) missionIds.add(parent)
     }
     const normalizedMissionIds = [...missionIds].sort((left, right) => left - right)
     const supported = new Set(

@@ -121,10 +121,11 @@ test("all-complete Session plans child facts and scoped evaluation matches full 
         orchestratorFacts: [{ kind: "player" }],
         loaders: createProductionMissionFactLoaderRegistry(),
     })
-    const fullContext = AwakeComputer.buildContextFromSession(
-        fullSession,
-        9,
-        [3410051, 3410052, 3410053, 3410054],
+    const fullIds = Object.freeze([3410051, 3410052, 3410053, 3410054])
+    const fullContext = AwakeComputer.buildContextFromSession(fullSession, 9, fullIds)
+    assert.throws(
+        () => AwakeComputer.buildContextFromSession(session, 9, fullIds),
+        /Awake mission 3410051 is outside the current Session candidate batch/,
     )
     const persisted = getPlayerCategoryMissionsSync(playerId, 9)
     for (const missionId of [3410051, 3410052, 3410053, 3410054]) {

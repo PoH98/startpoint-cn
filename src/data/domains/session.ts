@@ -1,8 +1,15 @@
-import { getDb } from "../db";
+import { getDb, prepareLookup } from "../db";
 import { randomBytes } from "crypto";
 import { RawSession, Session, SessionType } from "../types";
 import { generateViewerId } from "../../utils";
 import { getRealNow } from "../../runtime/time/game-time";
+
+const sessionByToken = prepareLookup(`
+    SELECT token, account_id, expires, type FROM sessions WHERE token = ?
+`)
+const viewerByAccount = prepareLookup(`
+    SELECT token FROM sessions WHERE account_id = ? AND type = 2 LIMIT 1
+`)
 
 /**
  * Converts a RawSession into a Session.
@@ -31,11 +38,7 @@ export function getSessionSync(
     token: string
 ): Session | null {
 
-    const raw = getDb().prepare(`
-    SELECT token, account_id, expires, type
-    FROM sessions
-    WHERE token = ?
-    `).get(token) as RawSession | undefined
+    const raw = sessionByToken().get(token) as RawSession | undefined
 
     if (raw === undefined) return null
 
@@ -74,18 +77,18 @@ export function getSession(
  * Returns 0 if no viewer session exists.
  */
 export function getViewerIdSync(accountId: number): number {
-    const row = getDb().prepare(`
-        SELECT token FROM sessions WHERE account_id = ? AND type = 2 LIMIT 1
-    `).get(accountId) as { token: string | number } | undefined
+    const row = viewerByAccount().get(accountId) as { token: string | number } | undefined
     const token = Number(row?.token)
     return Number.isSafeInteger(token) ? token : 0
 }
+
+const deviceById = prepareLookup(`SELECT device_id, account_id, name FROM device_bindings WHERE device_id = ?`)
 
 /**
  * Device binding: maps device_id → account_id
  */
 export function getDeviceBindingSync(deviceId: number): { device_id: number, account_id: number, name: string | null } | null {
-    const row = getDb().prepare(`SELECT device_id, account_id, name FROM device_bindings WHERE device_id = ?`).get(deviceId) as any
+    const row = deviceById().get(deviceId) as any
     return row ?? null
 }
 
@@ -117,6 +120,12 @@ export function getSessionByAccountIdSync(accountId: number, type: SessionType):
     return raw ? buildSession(raw) : null
 }
 
+const sessionsByType = prepareLookup(`
+    SELECT token, account_id, expires, type
+    FROM sessions
+    WHERE account_id = ? AND type = ?
+`)
+
 /**
  * Synchronously returns all of the sessions of a particular type belonging to an account.
  * 
@@ -128,11 +137,7 @@ export function getAccountSessionsOfTypeSync(
     accountId: number,
     type: SessionType
 ): Session[] {
-    const rawResult = getDb().prepare(`
-    SELECT token, account_id, expires, type
-    FROM sessions
-    WHERE account_id = ? AND type = ?    
-    `).all(accountId, type) as RawSession[]
+    const rawResult = sessionsByType().all(accountId, type) as RawSession[]
 
     return rawResult.map(raw => buildSession(raw))
 }

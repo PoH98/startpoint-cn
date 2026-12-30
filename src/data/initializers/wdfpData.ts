@@ -453,6 +453,10 @@ export default function init(
         FOREIGN KEY (player_id) REFERENCES players (id) ON DELETE CASCADE
     )`).run();
 
+    database.prepare(`CREATE INDEX IF NOT EXISTS idx_players_options_player_id
+        ON players_options (player_id)
+    `).run()
+
     database.prepare(`CREATE TABLE IF NOT EXISTS players_player_history_settings (
         player_id INTEGER PRIMARY KEY,
         player_history_id INTEGER NOT NULL DEFAULT 1,
@@ -480,6 +484,10 @@ export default function init(
         PRIMARY KEY (id, player_id),
         FOREIGN KEY (player_id) REFERENCES players (id) ON DELETE CASCADE
     )`).run();
+
+    database.prepare(`CREATE INDEX IF NOT EXISTS idx_triggered_tutorials_player_id
+        ON players_triggered_tutorials (player_id)
+    `).run()
 
     database.prepare(`CREATE TABLE IF NOT EXISTS players_tutorial_step_receipts (
         player_id INTEGER PRIMARY KEY,
@@ -567,6 +575,10 @@ export default function init(
         PRIMARY KEY (id, player_id),
         FOREIGN KEY (player_id) REFERENCES players (id) ON DELETE CASCADE
     )`).run();
+
+    database.prepare(`CREATE INDEX IF NOT EXISTS idx_daily_challenge_entries_player_id
+        ON daily_challenge_point_list_entries (player_id)
+    `).run()
 
     database.prepare(`CREATE TABLE IF NOT EXISTS daily_challenge_point_list_campaigns (
         campaign_id INTEGER NOT NULL,
@@ -691,6 +703,13 @@ export default function init(
         FOREIGN KEY (group_id, player_id, category) REFERENCES players_party_groups (id, player_id, category) ON DELETE CASCADE,
         FOREIGN KEY (player_id) REFERENCES players (id) ON DELETE CASCADE
     )`).run();
+
+    database.prepare(`CREATE INDEX IF NOT EXISTS idx_party_groups_player_category
+        ON players_party_groups (player_id, category)
+    `).run()
+    database.prepare(`CREATE INDEX IF NOT EXISTS idx_parties_player_category
+        ON players_parties (player_id, category)
+    `).run()
 
     // migration: add current_battle_power and before_battle_power to existing tables
     ensureSchemaColumn(database, "players_parties.current_battle_power")
@@ -976,6 +995,10 @@ export default function init(
         FOREIGN KEY (player_id) REFERENCES players (id) ON DELETE CASCADE
     )`).run();
 
+    database.prepare(`CREATE INDEX IF NOT EXISTS idx_drawn_quests_player_id
+        ON players_drawn_quests (player_id)
+    `).run()
+
     database.prepare(`CREATE TABLE IF NOT EXISTS players_periodic_reward_points (
         id INTEGER NOT NULL,
         point INTEGER NOT NULL,
@@ -983,6 +1006,10 @@ export default function init(
         PRIMARY KEY (id, player_id),
         FOREIGN KEY (player_id) REFERENCES players (id) ON DELETE CASCADE
     )`).run();
+
+    database.prepare(`CREATE INDEX IF NOT EXISTS idx_periodic_reward_points_player_id
+        ON players_periodic_reward_points (player_id, id)
+    `).run()
 
     database.prepare(`CREATE TABLE IF NOT EXISTS players_active_missions (
         id INTEGER NOT NULL,
@@ -1001,6 +1028,13 @@ export default function init(
         FOREIGN KEY (mission_id, player_id) REFERENCES players_active_missions (id, player_id) ON DELETE CASCADE,
         FOREIGN KEY (player_id) REFERENCES players (id) ON DELETE CASCADE
     )`).run()
+
+    database.prepare(`CREATE INDEX IF NOT EXISTS idx_active_missions_player_id
+        ON players_active_missions (player_id)
+    `).run()
+    database.prepare(`CREATE INDEX IF NOT EXISTS idx_active_mission_stages_player_id
+        ON players_active_missions_stages (player_id)
+    `).run()
 
     database.prepare(`CREATE TABLE IF NOT EXISTS players_active_mission_counters (
         player_id INTEGER PRIMARY KEY,
@@ -1056,6 +1090,10 @@ export default function init(
             REFERENCES players_category_missions (category, id, player_id) ON DELETE CASCADE,
         FOREIGN KEY (player_id) REFERENCES players (id) ON DELETE CASCADE
     )`).run()
+
+    database.prepare(`CREATE INDEX IF NOT EXISTS idx_category_stages_player_category_mission
+        ON players_category_mission_stages (player_id, category, mission_id, id)
+    `).run()
 
     database.prepare(`CREATE TABLE IF NOT EXISTS players_event_mission_login_days (
         player_id INTEGER NOT NULL,

@@ -1,4 +1,4 @@
-import { getDb } from "../db";
+import { getDb, prepareLookup } from "../db";
 import { Account, RawAccount } from "../types";
 import { getRealNow } from "../../runtime/time/game-time";
 
@@ -41,6 +41,12 @@ const accountColumns = `
     takeover_password_hash, takeover_udid
 `
 
+const accountById = prepareLookup(`
+    SELECT ${accountColumns}
+    FROM accounts
+    WHERE id = ?
+`)
+
 /**
  * Asynchronously gets an Account from their id.
  * 
@@ -50,12 +56,7 @@ const accountColumns = `
 export function getAccountSync(
     accountId: number
 ): Account | null {
-    const db = getDb();
-    const raw = db.prepare(`
-    SELECT ${accountColumns}
-    FROM accounts
-    WHERE id = ?
-    `).get(accountId) as RawAccount | undefined
+    const raw = accountById().get(accountId) as RawAccount | undefined
 
     if (raw === undefined) return null
 
@@ -123,6 +124,12 @@ export function deleteAccountSync(accountId: number): void {
     db.prepare(`DELETE FROM accounts WHERE id = ?`).run(accountId)
 }
 
+const playersByAccount = prepareLookup(`
+    SELECT id
+    FROM players
+    WHERE account_id = ?
+`)
+
 /**
  * Synchronously gets all of the players that are bound to an account.
  * 
@@ -132,12 +139,7 @@ export function deleteAccountSync(accountId: number): void {
 export function getAccountPlayersSync(
     accountId: number
 ): number[] {
-    const db = getDb();
-    const raw = db.prepare(`
-    SELECT id
-    FROM players
-    WHERE account_id = ?
-    `).all(accountId) as { id: number }[]
+    const raw = playersByAccount().all(accountId) as { id: number }[]
 
     return raw.map(player => player.id)
 }

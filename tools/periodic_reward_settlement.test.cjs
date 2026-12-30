@@ -123,6 +123,14 @@ ensureActivityPeriodicRewardPointsSync(playerId)
 assert.equal(points(playerId)[1], 7, "同日补齐不得覆盖已有次数")
 assert.equal(points(playerId)[3], 2, "旧存档缺失点数应在首次读取时补齐")
 
+db.prepare("DELETE FROM players_periodic_reward_points WHERE player_id = ? AND id = 2").run(playerId)
+const repaired = getPlayerPeriodicRewardPointsSync(playerId)
+assert.deepEqual(repaired.slice(0, 3), [
+    { id: 1, point: 7 },
+    { id: 2, point: 2 },
+    { id: 3, point: 2 },
+], "first read returns repaired points in ID order without changing existing balances")
+
 db.prepare(`UPDATE players_periodic_reward_points SET point = 98 WHERE player_id = ? AND id = 1`)
     .run(playerId)
 db.prepare(`UPDATE players_periodic_reward_points SET point = 1 WHERE player_id = ? AND id = 2`)

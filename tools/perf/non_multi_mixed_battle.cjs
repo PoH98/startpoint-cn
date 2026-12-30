@@ -268,7 +268,8 @@ async function executeSingleBattleScenario(app, identity, context = {}) {
         "/api/index.php/single_battle_quest/finish",
         finishPayload(identity),
     )
-    const repeatedFinishRejected = requireRejected(repeated, "repeated finish")
+    const replay = requireSuccessful(repeated, "repeated finish", identity)
+    assert.deepEqual(replay, finished, "repeated finish must replay the original settlement")
     const repeatedFinishAfter = snapshotSingleBattleState(context, identity.playerId)
     assert.deepEqual(repeatedFinishAfter, repeatedFinishBefore, "repeated finish changed A owner state")
 
@@ -300,7 +301,7 @@ async function executeSingleBattleScenario(app, identity, context = {}) {
             reward,
             missionProgressChanged: beforeProgress?.finished !== afterProgress?.finished,
         },
-        repeatedFinishRejected,
+        repeatedFinishReplayed: true,
         negativeLifecycle: {
             crossOwnerFinishRejected,
             wrongPlayIdFinishTerminal,

@@ -53,6 +53,36 @@ function fileDigest(filePath) {
     return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex")
 }
 
+test("session lookups reuse statements per connection and observe revocation", t => {
+    const { getSessionSync, getViewerIdSync, deleteSessionSync } = require("../../src/data/domains/session")
+    const options = {
+        paths: temporaryPaths(t),
+        migrations: migrations({
+            init(db) {
+                db.exec("CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, account_id INTEGER, expires DATE, type INTEGER)")
+            },
+        }),
+    }
+    data.initializeDatabase(options)
+    const db = getDb()
+    db.exec("INSERT INTO sessions VALUES ('123', 7, '2000-01-01', 2)")
+    const prepare = t.mock.method(db, "prepare")
+    for (let i = 0; i < 2; i++) {
+        assert.equal(getSessionSync("123").accountId, 7)
+        assert.equal(getViewerIdSync(7), 123)
+    }
+    assert.equal(prepare.mock.callCount(), 2)
+    deleteSessionSync("123")
+    assert.equal(getSessionSync("123"), null)
+    assert.equal(getViewerIdSync(7), 0)
+
+    data.closeDatabase()
+    data.initializeDatabase(options)
+    getDb().exec("INSERT INTO sessions VALUES ('123', 8, '2000-01-01', 2)")
+    assert.equal(getSessionSync("123").accountId, 8)
+    assert.equal(getViewerIdSync(8), 123)
+})
+
 test("runs updateBefore, init, updateAfter, and user_version in one transaction", t => {
     const paths = temporaryPaths(t)
     createExistingDatabase(paths, 1)

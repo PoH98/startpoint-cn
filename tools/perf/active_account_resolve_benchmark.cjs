@@ -94,11 +94,19 @@ summarize("resolvePlayerIdSync (hot, 5000 calls)", ITERATIONS, () => {
     resolvePlayerIdSync(account.id)
 })
 
-// A second account with no defaultPlayers entry exercises the fallback branch
-// through the same state read.
+// Keep measuring state validation for accounts with multiple saves.
+const secondPlayerId = insertDefaultPlayerSync(account.id).id
+saveAccountDefaultPlayer(account.id, secondPlayerId)
+if (resolvePlayerIdSync(account.id) !== secondPlayerId) throw new Error("wrong preferred player")
+summarize("resolvePlayerIdSync multi-save (hot, 5000 calls)", ITERATIONS, () => {
+    resolvePlayerIdSync(account.id)
+})
+
+// A second account with no defaultPlayers entry exercises the fallback branch.
 const account2 = insertAccountSync({
     appId: "wf_cn", idpAlias: "", idpCode: "bench", idpId: "active-account-bench-2", status: "normal",
 })
+insertDefaultPlayerSync(account2.id)
 insertDefaultPlayerSync(account2.id)
 summarize("resolvePlayerIdSync fallback (hot, 5000 calls)", ITERATIONS, () => {
     resolvePlayerIdSync(account2.id)

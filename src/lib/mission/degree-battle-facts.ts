@@ -86,12 +86,26 @@ export function buildExactDegreeQuestClearRules(): readonly ExactDegreeQuestClea
     return Object.freeze(rules)
 }
 
+// Mission definitions and quest tables share the same content snapshot.
+// Keep the cached maps private, and check time windows on every settlement.
+const rulesByCatalog = new WeakMap<ReturnType<typeof getMissionCatalog>, readonly ExactDegreeQuestClearRule[]>()
+
+function getExactDegreeQuestClearRules(): readonly ExactDegreeQuestClearRule[] {
+    const catalog = getMissionCatalog()
+    let rules = rulesByCatalog.get(catalog)
+    if (!rules) {
+        rules = buildExactDegreeQuestClearRules()
+        rulesByCatalog.set(catalog, rules)
+    }
+    return rules
+}
+
 export function getExactDegreeQuestClearRuleCount(): number {
-    return buildExactDegreeQuestClearRules().length
+    return getExactDegreeQuestClearRules().length
 }
 
 export function getExactDegreeQuestClearMissionIds(): readonly number[] {
-    return Object.freeze(buildExactDegreeQuestClearRules().map(rule => rule.missionId))
+    return Object.freeze(getExactDegreeQuestClearRules().map(rule => rule.missionId))
 }
 
 export function recordDegreeMissionBattleFacts(
@@ -112,7 +126,7 @@ export function recordDegreeMissionBattleFacts(
             }
         }
     }
-    for (const rule of buildExactDegreeQuestClearRules()) {
+    for (const rule of getExactDegreeQuestClearRules()) {
         if (rule.questIdCategories.get(context.questId) !== context.questCategory) continue
         if (!isMissionMasterDefinitionEnabledAt(rule.definition, evaluationTime)) continue
         incrementPlayerCategoryMissionSync(context.playerId, 5, rule.missionId, 1)

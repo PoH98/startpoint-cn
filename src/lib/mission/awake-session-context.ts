@@ -4,6 +4,7 @@ import type { MissionEvaluationSession } from "./evaluation-session"
 import { getFactKeyId, type FactKey } from "./facts/fact-key"
 import { buildFactLoadPlan } from "./facts/load-plan"
 import { getAwakeRequirement } from "./requirements/provider-awake"
+import { isCatalogRequirementRegistry } from "./requirements/registry"
 import type { MissionFactRequirement } from "./requirements/types"
 import type { CategoryContext } from "./types"
 
@@ -33,6 +34,13 @@ function expectedRequirementSignature(
     })
 }
 
+// A full Awake request reuses its frozen list of IDs across players. Only
+// share the validated load plan, never the loaded facts or Session scope.
+const plansByMissionIds = new WeakMap<readonly number[], {
+    registry: MissionEvaluationSession["requirementRegistry"]
+    plan: ReturnType<typeof buildFactLoadPlan>
+}>()
+
 function buildAwakeFactPlan(
     session: MissionEvaluationSession,
     category: number,
@@ -42,6 +50,10 @@ function buildAwakeFactPlan(
     const candidateMissionIds = new Set(session.candidateRequirements
         .filter(candidate => candidate.category === 9)
         .map(candidate => candidate.missionId))
+    const cached = plansByMissionIds.get(missionIds)
+    if (cached && cached.registry === session.requirementRegistry
+        && isCatalogRequirementRegistry(session.catalog, session.requirementRegistry)
+        && missionIds.every(id => candidateMissionIds.has(id))) return cached.plan
     const facts: FactKey[] = [{ kind: "player" }]
     const visited = new Set<number>()
     const collect = (missionId: number): void => {
@@ -71,7 +83,12 @@ function buildAwakeFactPlan(
         }
         collect(missionId)
     }
-    return buildFactLoadPlan(facts)
+    const plan = buildFactLoadPlan(facts)
+    if (Object.isFrozen(missionIds)
+        && isCatalogRequirementRegistry(session.catalog, session.requirementRegistry)) {
+        plansByMissionIds.set(missionIds, { registry: session.requirementRegistry, plan })
+    }
+    return plan
 }
 
 export function buildAwakeContextFromSession(

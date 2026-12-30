@@ -92,15 +92,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null
 }
 
-function rowsOf(table: unknown, subject: string): Record<string, readonly (readonly unknown[])[]> {
-    if (!isRecord(table)) return {}
-    const out: Record<string, readonly (readonly unknown[])[]> = {}
-    for (const [id, rows] of Object.entries(table)) {
-        if (!Array.isArray(rows)) continue
-        out[id] = rows as readonly (readonly unknown[])[]
-    }
-    void subject
-    return out
+// Only inspect abilities equipped by this party. The master tables contain
+// thousands of unrelated rows and are already indexed by ID.
+function rowsForId(table: unknown, id: number): readonly (readonly unknown[])[] | undefined {
+    if (!isRecord(table) || !Object.prototype.propertyIsEnumerable.call(table, id)) return undefined
+    const rows = table[String(id)]
+    return Array.isArray(rows) ? rows : undefined
 }
 
 function characterRawRow(
@@ -174,14 +171,14 @@ export function resolveOpeningBonus(
         ),
     }
 
-    let abilityRows: Record<string, readonly (readonly unknown[])[]>
-    let leaderRows: Record<string, readonly (readonly unknown[])[]>
-    let soulRows: Record<string, readonly (readonly unknown[])[]>
+    let abilityRows: unknown
+    let leaderRows: unknown
+    let soulRows: unknown
     let manaNodeRaw: unknown
     try {
-        abilityRows = rowsOf(repository.table("ability.json"), "ability")
-        leaderRows = rowsOf(repository.table("leader_ability.json"), "leader_ability")
-        soulRows = rowsOf(repository.table("ability_soul.json"), "ability_soul")
+        abilityRows = repository.table("ability.json")
+        leaderRows = repository.table("leader_ability.json")
+        soulRows = repository.table("ability_soul.json")
         manaNodeRaw = repository.table("mana_node_raw.json")
     } catch (error) {
         console.warn("[OPENING] content tables unavailable, opening bonus disabled", error)
@@ -220,7 +217,7 @@ export function resolveOpeningBonus(
             for (let slot = 1; slot <= 6; slot += 1) {
                 const abilityId = intAt(charRow, 18 + slot)
                 if (abilityId === null) continue
-                const rows = abilityRows[String(abilityId)]
+                const rows = rowsForId(abilityRows, abilityId)
                 if (rows === undefined) continue
                 for (const row of rows) {
                     const block = parseOpeningBlock(row, `ability ${abilityId}`)
@@ -245,7 +242,7 @@ export function resolveOpeningBonus(
             if (slotIndex === 0 && charRow !== null) {
                 const leaderAbilityId = intAt(charRow, 17)
                 if (leaderAbilityId !== null) {
-                    const rows = leaderRows[String(leaderAbilityId)]
+                    const rows = rowsForId(leaderRows, leaderAbilityId)
                     if (rows !== undefined) {
                         for (const row of rows) {
                             const block = parseOpeningBlock(row, `leader ${leaderAbilityId}`)
@@ -278,7 +275,7 @@ export function resolveOpeningBonus(
                         // 不携带魂能力（equipment-dissolve.ts 同款判断）
                         const generatesSoul = dissolve.generate_ability_soul !== false
                         if (generatesSoul && Number.isSafeInteger(soulId) && soulId > 0) {
-                            const rows = soulRows[String(soulId)]
+                            const rows = rowsForId(soulRows, soulId)
                             if (rows !== undefined) {
                                 for (const row of rows) {
                                     const block = parseOpeningBlock(row, `soul ${soulId}`)
@@ -298,7 +295,7 @@ export function resolveOpeningBonus(
 
             // —— 编队槽能力魂（定值 power1，客户端 MinimumLevel）——
             if (character.abilitySoulId !== null && character.abilitySoulId > 0) {
-                const rows = soulRows[String(character.abilitySoulId)]
+                const rows = rowsForId(soulRows, character.abilitySoulId)
                 if (rows !== undefined) {
                     for (const row of rows) {
                         const block = parseOpeningBlock(row, `party soul ${character.abilitySoulId}`)

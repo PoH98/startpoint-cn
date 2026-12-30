@@ -28,6 +28,21 @@ test("calendar offset configuration defaults to CN and accepts fixed minute offs
         assert.throws(() => createGameCalendarPolicy(value), /game calendar/i)
 })
 
+test("repeated master timestamps stay specific to each offset across cache turnover", () => {
+    const utc = createGameCalendarPolicy(0)
+    const cn = createGameCalendarPolicy(480)
+    const value = "1970-01-01 00:00:00"
+    for (let i = 0; i < 3; i++) {
+        assert.equal(utc.parseMasterTimestamp(value), 0)
+        assert.equal(cn.parseMasterTimestamp(value), -28800000)
+    }
+    for (let i = 1; i <= 2050; i++) {
+        assert.equal(utc.parseMasterTimestamp(utc.formatMasterTimestamp(i * 1000)), i * 1000)
+    }
+    assert.equal(utc.parseMasterTimestamp(value), 0)
+    assert.equal(cn.parseMasterTimestamp(value), -28800000)
+})
+
 test("CN calendar strictly parses and formats master timestamps", () => {
     const cn = createGameCalendarPolicy(480)
     const epoch = cn.parseMasterTimestamp("2024-08-14 20:00:00")
