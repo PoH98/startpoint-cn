@@ -78,6 +78,10 @@
 
 ## 最短启动
 
+Windows 用户安装 Node.js 20.12 或更高版本后，双击 [start-cn.bat](./start-cn.bat) 即可安装缺失的依赖、构建并启动 CN 服务端。启动后可访问 [本机管理后台](http://127.0.0.1:8001/admin/)（默认端口），按 Ctrl+C 停止。
+
+如果没有 `.env`、未设置 `ASSET_MODE` 和 `CDN_DIR`，且不存在 `.cdn/cn/` 目录，批处理会仅在本次启动使用 `client-owned` 模式。此时客户端需自备完整资源，服务端不提供资源更新。
+
 默认 `ASSET_MODE=local`。准备好官方 CDN 后：
 
 ```bash
