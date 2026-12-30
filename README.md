@@ -130,16 +130,7 @@ npm run build
 
 ## 客户端补丁
 
-连接本服务需要在官方 CN 1.8.1 客户端中完成两项最小修改：
-
-1. 在 `pinball/config/core/DevConfig.as` 启用 SDK Dummy，跳过官方登录。
-2. 在 `pinball/config/gbits/DevConfig_gf_android.as` 将 API 地址改为本服务地址。
-
-仓库提供补丁脚本和说明，但不分发 APK：
-
-```bash
-bash client-patch/apply.sh <AS3_EXPORT_DIR> <SERVER_HOST>:8001
-```
+Windows 10 / 11 x64 用户可[下载客户端补丁离线版](https://github.com/PoH98/startpoint-cn/releases/download/client-patch-v1.0.0-beta.1/Startpoint-Client-Patch-win-x64.exe)。把原版 CN 1.8.1 APK 拖到 EXE 上，输入服务器 IP（默认端口 `8001`），按回车。完成后，将原文件旁的 `*-patched.apk` 传到手机安装。原 APK 保持不变。
 
 完整步骤见[客户端补丁说明](./client-patch/README.md)。
 
