@@ -549,6 +549,7 @@ assert.equal(
     "function",
 )
 activeQuestStorage.ensureActiveQuestNewbieRescueEligibilityStorageSync(legacyDb)
+activeQuestStorage.ensureActiveQuestPartyCompositionStorageSync(legacyDb)
 assert.ok(
     legacyDb.prepare("PRAGMA table_info(players_active_quests)").all()
         .some(column => column.name === "newbie_rescue_eligible"),

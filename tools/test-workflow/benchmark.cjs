@@ -43,8 +43,8 @@ const DEFAULT_COMMANDS = Object.freeze([
         timeoutMs: 120000,
     }),
     Object.freeze({
-        args: ["--max-old-space-size=4096", "node_modules/typescript/bin/tsc", "--noEmit"],
-        command: "node --max-old-space-size=4096 node_modules/typescript/bin/tsc --noEmit",
+        args: ["--max-old-space-size=4096", "node_modules/tsc7/bin/tsc", "--noEmit"],
+        command: "node --max-old-space-size=4096 node_modules/tsc7/bin/tsc --noEmit",
         executable: process.execPath,
         name: "typecheck",
         thresholdMs: 30000,

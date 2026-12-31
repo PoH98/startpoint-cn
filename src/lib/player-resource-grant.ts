@@ -1,6 +1,8 @@
 import { getDb } from "../data/db"
 import type { MissionSettlementResult } from "./mission/settlement"
 
+export type ResourceGrantSettlement = MissionSettlementResult
+
 export type PlayerGrantResource = "freeMana" | "freeVmoney" | "expPool"
 
 export interface PlayerResourceGrantState {

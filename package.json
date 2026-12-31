@@ -8,18 +8,18 @@
   ],
   "scripts": {
     "build": "npm run build:server",
-    "typecheck": "node --max-old-space-size=4096 node_modules/typescript/bin/tsc --noEmit",
+    "typecheck": "node --max-old-space-size=4096 node_modules/tsc7/bin/tsc --noEmit",
     "build:server": "node tools/test-workflow/build-cn.cjs",
     "build:bundle": "npm run build:server && node tools/server-bundle/build.cjs",
-    "build:legacy": "node --max-old-space-size=4096 node_modules/typescript/bin/tsc -p tsconfig.json",
+    "build:legacy": "node --max-old-space-size=4096 node_modules/tsc7/bin/tsc -p tsconfig.json",
     "dev": "npm run build:server && node --env-file=.env out/server.js",
     "cdn": "npm run build:legacy && node --env-file=.env out/validate_cdn.js",
     "unzip": "npm run build:legacy && node --env-file=.env out/unzip_cdn.js",
     "debug": "npm run debug:ts-only",
-    "debug:ts-only": "tsnd --inspect -- src/server.ts",
+    "debug:ts-only": "node --watch --inspect -r ts-node/register src/server.ts",
     "start:cn": "node tools/start_cn.cjs",
     "dev:cn": "npm run build:server && node tools/start_cn.cjs",
-    "debug:cn": "tsnd --env-file=.env -- src/cn-server.ts",
+    "debug:cn": "node --watch --env-file=.env -r ts-node/register src/cn-server.ts",
     "cdn:manifest": "node tools/generate_cdn_runtime_manifest.cjs",
     "cdn:patch:check": "node tools/cdn_patch_check.cjs",
     "content:sync": "node tools/content_sync.cjs",
@@ -62,30 +62,40 @@
   "author": "",
   "license": "GPL-3.0-or-later",
   "devDependencies": {
-    "@types/bcryptjs": "^3.0.0",
-    "@types/better-sqlite3": "^7.6.10",
+    "@types/better-sqlite3": "^9.6.0",
     "@types/cli-progress": "^3.11.6",
-    "@types/node": "^20.14.2",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/readline-sync": "^1.4.8",
-    "@types/unzipper": "^0.10.9",
+    "@types/unzipper": "^0.10.11",
     "ts-node": "^10.9.2",
-    "ts-node-dev": "^2.0.0",
-    "typescript": "5.4.5"
+    "typescript": "6.0.3",
+    "tsc7": "npm:typescript@7.1.2",
+    "esbuild": "^0.28.2"
   },
   "dependencies": {
-    "@fastify/multipart": "^9.0.0",
-    "@fastify/static": "^8.0.0",
+    "@fastify/multipart": "^10.1.10",
+    "@fastify/static": "^11.0.0",
     "bcryptjs": "^3.0.3",
-    "better-sqlite3": "^11.3.0",
+    "better-sqlite3": "^13.2.0",
     "cli-progress": "^3.12.0",
-    "fastify": "^5.0.0",
-    "msgpackr": "1.12.1",
+    "fastify": "^5.12.10",
+    "msgpackr": "2.1.6",
     "pg": "^8.23.1",
     "readline-sync": "^1.4.10",
-    "unzipper": "^0.12.3"
+    "unzipper": "^0.12.5"
   },
   "engines": {
-    "node": ">=20.12.0"
+    "node": ">=22.14.0"
+  },
+  "overrides": {
+    "@fastify/static": {
+      "glob": "^15.0.20"
+    }
+  },
+  "allowScripts": {
+    "msgpackr-extract": true,
+    "esbuild": true,
+    "better-sqlite3": false
   }
 }

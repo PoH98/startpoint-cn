@@ -19,7 +19,7 @@ const {
 const root = path.resolve(__dirname, "..")
 const contractsModule = path.join(root, "src/multi/coordinator/contracts").replaceAll("\\", "/")
 const interfaceModule = path.join(root, "src/multi/coordinator/interface").replaceAll("\\", "/")
-const tscPath = path.join(root, "node_modules/typescript/bin/tsc")
+const tscPath = path.join(root, "node_modules/tsc7/bin/tsc")
 
 function parseSource(relativePath) {
     const filePath = path.join(root, relativePath)
@@ -336,9 +336,8 @@ void missingCompatibility
         "--strict",
         "--noEmit",
         "--skipLibCheck",
-        "--module", "commonjs",
-        "--moduleResolution", "node",
-        "--target", "es2016",
+        "--ignoreConfig", "--module", "node16", "--types", "node",
+        "--target", "es2022",
         fixturePath,
     ], { cwd: root, encoding: "utf8" })
 

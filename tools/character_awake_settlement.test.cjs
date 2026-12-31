@@ -45,7 +45,7 @@ function testTopLevelFailureRestoresBundledCharacterSnapshot() {
     const markerDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "awake-snapshot-restore-"))
     const markerPath = path.join(markerDirectory, "restored")
     const childSource = `
-        require("./test-workflow/bootstrap.cjs").bootstrap()
+        require("./tools/test-workflow/bootstrap.cjs").bootstrap()
         const assert = require("node:assert/strict")
         const fs = require("node:fs")
         const {

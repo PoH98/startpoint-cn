@@ -9,6 +9,7 @@
 require("./test-workflow/bootstrap.cjs").bootstrap()
 
 const assert = require("node:assert/strict")
+const fileMode = require("./helpers/file-mode.cjs")
 const fs = require("node:fs")
 const os = require("node:os")
 const path = require("node:path")
@@ -40,7 +41,7 @@ test("S3：锁文件权限位丢失 → fchmod 修正后正常获取（不再永
         () => acquireMultiHubCredentialLock(credentialsPath, { timeoutMs: 80, pollIntervalMs: 5 }),
         error => error.code === "MULTI_HUB_CREDENTIAL_LOCK_TIMEOUT",
     )
-    assert.equal(fs.statSync(`${credentialsPath}.lock`).mode & 0o777, 0o600,
+    assert.equal(fs.statSync(`${credentialsPath}.lock`).mode & 0o777, fileMode(0o600),
         "inspectLock 已把丢失的权限位修正回 0600")
 })
 

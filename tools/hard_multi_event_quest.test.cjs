@@ -7,8 +7,7 @@ require("./test-workflow/bootstrap.cjs").bootstrap()
 const { convertQuestTree } = require("../src/content/converters/quest")
 
 const projectRoot = path.resolve(__dirname, "..")
-const workspaceRoot = path.resolve(projectRoot, "..")
-const rawRoot = path.join(workspaceRoot, "wf-assets-cn", "orderedmap")
+const { rawRoot } = require("./helpers/orderedmap-source.cjs")
 const rawQuests = JSON.parse(fs.readFileSync(
     path.join(rawRoot, "quest/event/hard_multi_event_quest.json"),
     "utf8",

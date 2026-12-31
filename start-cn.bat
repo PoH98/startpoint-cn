@@ -2,13 +2,14 @@
 setlocal
 cd /d "%~dp0" || goto failed
 
-node -e "const [major,minor]=process.versions.node.split('.').map(Number); process.exit(major>20 || (major===20 && minor>=12) ? 0 : 1)"
+node -e "const [major,minor]=process.versions.node.split('.').map(Number); process.exit((major>22 || (major===22 && minor>=14)) && Number(process.versions.napi)>=10 ? 0 : 1)"
 if errorlevel 1 (
-    echo Install Node.js 20.12 or newer with npm, then try again.
+    echo Install Node.js 22.14 or newer with Node-API 10 and npm, then try again.
     goto failed
 )
 
-if not exist "node_modules\typescript\bin\tsc" (
+node -e "require.resolve('tsc7/package.json'); require('better-sqlite3')(':memory:').close()" 2>nul
+if errorlevel 1 (
     echo Installing dependencies...
     call npm.cmd ci --include=dev
     if errorlevel 1 goto failed

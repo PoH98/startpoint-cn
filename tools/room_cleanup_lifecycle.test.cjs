@@ -397,7 +397,7 @@ test("room disband closes the room's open recruitment rows (N4/F5; timer path fu
     const previousDataDirectory = process.env.WDFP_DATABASE_DIR
     const tempDatabaseDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "cleanup-recruitment-"))
     process.env.WDFP_DATABASE_DIR = tempDatabaseDirectory
-    const { initializeDatabase } = require("../src/data")
+    const { initializeDatabase, closeDatabase } = require("../src/data")
     initializeDatabase()
 
     installDisbandLifecycleListener()
@@ -407,6 +407,7 @@ test("room disband closes the room's open recruitment rows (N4/F5; timer path fu
         getDb().prepare("DELETE FROM attention_deliveries").run()
         if (previousDataDirectory === undefined) delete process.env.WDFP_DATABASE_DIR
         else process.env.WDFP_DATABASE_DIR = previousDataDirectory
+        closeDatabase()
         fs.rmSync(tempDatabaseDirectory, { recursive: true, force: true })
     })
 

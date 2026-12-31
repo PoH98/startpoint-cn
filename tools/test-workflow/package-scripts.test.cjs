@@ -10,17 +10,20 @@ const adminPackageJson = JSON.parse(fs.readFileSync(path.join(root, "admin/packa
 const cnTsconfig = JSON.parse(fs.readFileSync(path.join(root, "tsconfig.cn.json"), "utf8"))
 const { scripts } = packageJson
 
-const tsc = "node --max-old-space-size=4096 node_modules/typescript/bin/tsc"
+const tsc = "node --max-old-space-size=4096 node_modules/tsc7/bin/tsc"
 
-test("requires the Node version that provides process.loadEnvFile", () => {
-    assert.equal(packageJson.engines.node, ">=20.12.0")
+test("requires Node compatible with Vite and better-sqlite3", () => {
+    assert.equal(packageJson.engines.node, ">=22.14.0")
     assert.equal(packageLock.packages[""].engines.node, packageJson.engines.node)
 })
 
 test("runs typecheck through Node with the project memory limit", () => {
     assert.equal(scripts.typecheck, `${tsc} --noEmit`)
-    assert.equal(packageJson.devDependencies.typescript, "5.4.5")
-    assert.equal(packageLock.packages["node_modules/typescript"].version, "5.4.5")
+    const compiler = packageLock.packages["node_modules/tsc7"]
+    assert.equal(packageJson.devDependencies.tsc7, `npm:typescript@${compiler.version}`)
+    assert.equal(compiler.version, packageLock.packages["admin/node_modules/typescript"].version)
+    // ts-node and AST tests still use the synchronous compiler API removed in TS 7.
+    assert.equal(typeof require("typescript").createSourceFile, "function")
 })
 
 test("keeps CN server and legacy builds separate", () => {

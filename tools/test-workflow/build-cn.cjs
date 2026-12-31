@@ -105,7 +105,7 @@ function runCnBuild(dependencies = {}) {
     }
     const tscArgs = [
         "--max-old-space-size=4096",
-        path.join(projectRoot, "node_modules/typescript/bin/tsc"),
+        path.join(projectRoot, "node_modules/tsc7/bin/tsc"),
         "-p",
         path.join(projectRoot, "tsconfig.cn.json"),
     ]
@@ -137,7 +137,11 @@ function runCnBuild(dependencies = {}) {
         }
     }
 
-    const adminBuildStatus = run("admin", ["run", "build:admin"], npmExecutable)
+    // npm exposes its CLI path to scripts. Invoke it directly to avoid cmd.exe argument parsing.
+    const npmCli = dependencies.npmExecutable ? undefined : process.env.npm_execpath
+    const adminBuildStatus = npmCli && /\.c?js$/i.test(npmCli)
+        ? run("admin", [npmCli, "run", "build:admin"])
+        : run("admin", ["run", "build:admin"], npmExecutable)
     if (adminBuildStatus !== 0) return adminBuildStatus
     let adminReady = false
     try {

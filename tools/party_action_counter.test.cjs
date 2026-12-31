@@ -73,6 +73,7 @@ stubModule("../src/data/domains/equipment", {
 })
 stubModule("../src/data/domains/item", { getPlayerItemsSync: () => ({}) })
 stubModule("../src/data/domains/party", {
+    getPlayerPartyGroupListSync: () => ({}),
     getPlayerPartyLoadoutSync() {
         return {
             equipmentIds: [500001, null, null],

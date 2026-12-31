@@ -34,7 +34,7 @@ function createHarness(statuses, {
             loadServerReleaseContract: () => ({ adminPath: "web/dist" }),
             npmExecutable,
             platform,
-            projectRoot: "/project",
+            projectRoot: path.resolve("/project"),
             verifyAdminBuild: () => adminReady,
             removeBuildInfo: filePath => removed.push(filePath),
             spawnSync: (executable, args, options) => {
@@ -54,7 +54,7 @@ function expectedCall(entry, args = []) {
         args: [entry, ...args],
         executable: "/runtime/node",
         options: {
-            cwd: "/project",
+            cwd: path.resolve("/project"),
             shell: false,
             stdio: "inherit",
         },
@@ -62,18 +62,18 @@ function expectedCall(entry, args = []) {
 }
 
 const tscCall = expectedCall("--max-old-space-size=4096", [
-    "/project/node_modules/typescript/bin/tsc",
+    path.resolve("/project/node_modules/tsc7/bin/tsc"),
     "-p",
-    "/project/tsconfig.cn.json",
+    path.resolve("/project/tsconfig.cn.json"),
 ])
-const verifierCall = expectedCall("/project/tools/test-workflow/verify-cn-build.cjs", [
-    "/project/out",
+const verifierCall = expectedCall(path.resolve("/project/tools/test-workflow/verify-cn-build.cjs"), [
+    path.resolve("/project/out"),
 ])
 const adminCall = {
     args: ["run", "build:admin"],
     executable: "/runtime/npm",
     options: {
-        cwd: "/project",
+        cwd: path.resolve("/project"),
         shell: false,
         stdio: "inherit",
     },
@@ -84,7 +84,7 @@ function expectedAdminCall({ executable = "/runtime/npm", shell = false } = {}) 
         args: ["run", "build:admin"],
         executable,
         options: {
-            cwd: "/project",
+            cwd: path.resolve("/project"),
             shell,
             stdio: "inherit",
         },
@@ -108,7 +108,7 @@ test("首次 verifier 失败时仅删除独立 build info 并完整重跑", () =
     assert.equal(runCnBuild(harness.dependencies), 0)
     assert.deepEqual(harness.calls, [adminCall, tscCall, verifierCall, tscCall, verifierCall])
     assert.deepEqual(harness.cleaned, ["cleaned", "cleaned"])
-    assert.deepEqual(harness.removed, ["/project/out/.tsbuildinfo-cn"])
+    assert.deepEqual(harness.removed, [path.resolve("/project/out/.tsbuildinfo-cn")])
     assert.doesNotMatch(harness.stderr.join(""), /\/project/)
 })
 
@@ -181,7 +181,7 @@ test("恢复后的 verifier 仍失败时返回非零", () => {
 
     assert.notEqual(runCnBuild(harness.dependencies), 0)
     assert.deepEqual(harness.calls, [adminCall, tscCall, verifierCall, tscCall, verifierCall])
-    assert.deepEqual(harness.removed, ["/project/out/.tsbuildinfo-cn"])
+    assert.deepEqual(harness.removed, [path.resolve("/project/out/.tsbuildinfo-cn")])
 })
 
 test("默认项目根路径由 orchestrator 位置决定", () => {

@@ -151,7 +151,10 @@ function writeZip(archivePath, entries) {
             fs.writeFileSync(entryPath, content)
         }
         fs.mkdirSync(path.dirname(archivePath), { recursive: true })
-        const result = spawnSync("zip", ["-q", "-D", archivePath, ...Object.keys(entries)], {
+        const windows = process.platform === "win32"
+        const result = spawnSync(windows ? "tar.exe" : "zip", [
+            ...(windows ? ["-a", "-cf"] : ["-q", "-D"]), archivePath, ...Object.keys(entries),
+        ], {
             cwd: staging,
             encoding: "utf8",
         })

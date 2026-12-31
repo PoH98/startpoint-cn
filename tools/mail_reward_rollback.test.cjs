@@ -195,7 +195,7 @@ test("unknown character rolls every earlier batch reward back", async () => {
     assert.equal(historyCount(playerId), 0)
 })
 
-test("owner currency overflow rolls earlier batch rewards back", async () => {
+test("receive_all leaves over-cap free beads unclaimed and delivers eligible rewards", async () => {
     const { playerId, viewerId } = await createPlayer("owner-overflow")
     updatePlayerSync({ id: playerId, freeVmoney: MAX_SAFE_INTEGER })
     const itemMailId = addMail(playerId, MailType.ITEM, ITEM_ID, 2)
@@ -203,11 +203,14 @@ test("owner currency overflow rolls earlier batch rewards back", async () => {
 
     const response = await receiveAll(viewerId, [itemMailId, beadsMailId])
 
-    assert.equal(response.statusCode, 500)
+    assert.equal(response.statusCode, 200)
+    const { data } = require("msgpackr").unpack(Buffer.from(response.body, "base64"))
+    assert.deepEqual(data.mail_ids, [itemMailId])
+    assert.equal(data.max_overed_mail_count, 1)
     assert.equal(getPlayerSync(playerId).freeVmoney, MAX_SAFE_INTEGER)
-    assert.equal(getPlayerItemSync(playerId, ITEM_ID), null)
-    assertUnreceived([itemMailId, beadsMailId])
-    assert.equal(historyCount(playerId), 0)
+    assert.equal(getPlayerItemSync(playerId, ITEM_ID), 2)
+    assertUnreceived([beadsMailId])
+    assert.equal(historyCount(playerId), 1)
 })
 
 test("dedicated currency overflow rejects the mixed batch without writes", async () => {

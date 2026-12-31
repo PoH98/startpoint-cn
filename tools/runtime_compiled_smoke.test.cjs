@@ -292,9 +292,9 @@ test("compiled lifecycle order and metadata fallback survive an isolated bundle"
         "out/runtime/lifecycle.js",
     ), "utf8")
     const databaseIndex = lifecycleSource.indexOf("this.dependencies.initializeDatabase()")
-    const contentIndex = lifecycleSource.indexOf("yield this.dependencies.initializeContent(")
+    const contentIndex = lifecycleSource.indexOf("await this.dependencies.initializeContent(")
     const configureIndex = lifecycleSource.indexOf("this.dependencies.configureHttp(")
-    const readyIndex = lifecycleSource.indexOf("yield this.dependencies.readyHttp()")
+    const readyIndex = lifecycleSource.indexOf("await this.dependencies.readyHttp()")
     assert.ok(databaseIndex >= 0)
     assert.ok(contentIndex >= 0)
     assert.ok(configureIndex >= 0)
@@ -447,5 +447,6 @@ test("verified Server Bundle publishes its manifest identity through health", {
     })
 
     assert.equal(child.kill("SIGTERM"), true)
-    assert.deepEqual(await waitForExit(child), { code: 0, signal: null }, output())
+    const expectedExit = process.platform === "win32" ? { code: null, signal: "SIGTERM" } : { code: 0, signal: null }
+    assert.deepEqual(await waitForExit(child), expectedExit, output())
 })

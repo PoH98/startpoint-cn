@@ -463,7 +463,7 @@ test("shop purchase FactKey value rejects index assignment at TypeScript compile
         projectRoot,
         "src/lib/mission/fact-loaders",
     ).replaceAll("\\", "/")
-    const tscPath = path.join(projectRoot, "node_modules/typescript/bin/tsc")
+    const tscPath = path.join(projectRoot, "node_modules/tsc7/bin/tsc")
     t.after(() => fs.rmSync(fixtureDirectory, { force: true, recursive: true }))
 
     const compile = source => {
@@ -473,9 +473,8 @@ test("shop purchase FactKey value rejects index assignment at TypeScript compile
             "--strict",
             "--noEmit",
             "--skipLibCheck",
-            "--module", "commonjs",
-            "--moduleResolution", "node",
-            "--target", "es2016",
+            "--ignoreConfig", "--module", "node16", "--types", "node",
+            "--target", "es2022",
             "--esModuleInterop",
             "--resolveJsonModule",
             fixturePath,

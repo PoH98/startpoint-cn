@@ -143,10 +143,10 @@ test("runs every default benchmark command directly with Node", () => {
         {
             args: [
                 "--max-old-space-size=4096",
-                "node_modules/typescript/bin/tsc",
+                "node_modules/tsc7/bin/tsc",
                 "--noEmit",
             ],
-            command: "node --max-old-space-size=4096 node_modules/typescript/bin/tsc --noEmit",
+            command: "node --max-old-space-size=4096 node_modules/tsc7/bin/tsc --noEmit",
             executable: process.execPath,
             name: "typecheck",
         },
@@ -468,13 +468,14 @@ test("bounds ps snapshots and records timeout fallback errors", () => {
     assert.match(activeRun.cleanupErrors.join("\n"), /failed to read POSIX process tree: ps timed out/)
 })
 
-test("signal handlers retain the active run captured at signal time", async () => {
+test("POSIX signal handlers retain the active run captured at signal time", async () => {
     const processTarget = new EventEmitter()
     const capturedRun = { child: createFakeChild(41), processGroupId: 41 }
     const replacementRun = { child: createFakeChild(99), processGroupId: 99 }
     const state = { activeRun: capturedRun, interruptedBy: null }
     const calls = []
     const removeHandlers = installSignalHandlers(state, {
+        platform: "linux",
         processTarget,
         scheduleForceKill(run) {
             calls.push(["force", run.processGroupId])

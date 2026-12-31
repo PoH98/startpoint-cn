@@ -30,10 +30,12 @@ const playerDomain = require("../src/data/domains/player")
 const questDomain = require("../src/data/domains/quest")
 const { getDb } = require("../src/data/db")
 
-initializeDatabase()
-const db = getDb()
 let tracking = false
 let evidence
+initializeDatabase({
+    databaseFactory: file => new (require("better-sqlite3"))(file, { verbose: recordStatement }),
+})
+const db = getDb()
 
 function emptyEvidence() {
     return {
@@ -93,8 +95,7 @@ const restoreDomains = [
     instrumentDomain(degreeDomain, "getDegreeBattleStatsSync", "degree"),
 ]
 
-const originalPrepare = db.prepare.bind(db)
-db.prepare = statement => {
+function recordStatement(statement) {
     if (tracking) {
         const sql = String(statement)
         evidence.statements.push(sql)
@@ -108,7 +109,6 @@ db.prepare = statement => {
         if (/\bFROM\s+players_collected_items\b/i.test(sql)) evidence.sql.collected++
         if (/\bFROM\s+players_degree_battle_stats\b/i.test(sql)) evidence.sql.degree++
     }
-    return originalPrepare(statement)
 }
 
 const {
@@ -164,7 +164,6 @@ function categoryCandidates(category, missionIds) {
 
 test.after(() => {
     tracking = false
-    db.prepare = originalPrepare
     for (const restore of restoreDomains.reverse()) restore()
     if (db.open) db.close()
     fs.rmSync(databaseDirectory, { recursive: true, force: true })
@@ -226,7 +225,7 @@ test("quest-only Regular mission uses its one local section despite a foreign al
     assert.deepEqual(reads.domainArgs.quest, [[[1]]])
     assert.equal(reads.sql.player, 1)
     assert.equal(reads.sql.quest, 1)
-    assert.match(reads.statements.find(sql => /players_quest_progress/i.test(sql)), /section IN \(\?\)/)
+    assert.match(reads.statements.find(sql => /players_quest_progress/i.test(sql)), /section IN \(\d+(?:\.0+)?\)/)
     for (const key of ["battle", "characters", "manaNodes", "equipment", "degree"]) {
         assert.equal(reads.domains[key], 0, key)
     }
@@ -262,7 +261,7 @@ test("full Category 1 local plan invokes every required production loader at mos
     assert.equal(reads.sql.collected, 1)
     assert.match(
         reads.statements.find(sql => /players_collected_items/i.test(sql)),
-        /item_id IN \(\?\)/,
+        /item_id IN \(\d+(?:\.0+)?\)/,
     )
     assert.equal(reads.sql.degree, 1)
 })

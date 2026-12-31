@@ -1,6 +1,7 @@
 "use strict"
 
 const assert = require("node:assert/strict")
+const fileMode = require("./helpers/file-mode.cjs")
 const fs = require("node:fs")
 const os = require("node:os")
 const path = require("node:path")
@@ -157,7 +158,7 @@ test("credential lock is a private sibling and times out while its owner is acti
     const lockPath = `${credentialsPath}.lock`
 
     assert.equal(lock.lockPath, lockPath)
-    assert.equal(fs.statSync(lockPath).mode & 0o777, 0o600)
+    assert.equal(fs.statSync(lockPath).mode & 0o777, fileMode(0o600))
     assert.throws(
         () => acquireMultiHubCredentialLock(credentialsPath, {
             timeoutMs: 20,
@@ -258,11 +259,18 @@ test("independent credentials revoke separately and repeated revoke is idempoten
 test("new tables use 0600 and updates preserve existing permissions", t => {
     const { credentialsPath, store } = fixture(t)
     store.create("node-a")
-    assert.equal(fs.statSync(credentialsPath).mode & 0o777, 0o600)
+    assert.equal(fs.statSync(credentialsPath).mode & 0o777, fileMode(0o600))
 
     fs.chmodSync(credentialsPath, 0o400)
-    store.create("node-b")
-    assert.equal(fs.statSync(credentialsPath).mode & 0o777, 0o400)
+    if (process.platform === "win32") {
+        // Windows forbids replacing a read-only destination. Verify the failed write is atomic.
+        const before = fs.readFileSync(credentialsPath)
+        assert.throws(() => store.create("node-b"), { code: "EPERM" })
+        assert.deepEqual(fs.readFileSync(credentialsPath), before)
+    } else {
+        store.create("node-b")
+    }
+    assert.equal(fs.statSync(credentialsPath).mode & 0o777, fileMode(0o400))
 })
 
 test("atomic replacement failure preserves the previous credential table", t => {

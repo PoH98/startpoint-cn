@@ -502,6 +502,7 @@ function createAwakeOwnerFocusedScenarios(runtime) {
         scenario("gacha-crazy-select", {
             async prepare() {
                 const player = await fixture.createPlayer("owner-focused-gacha-crazy-select")
+                setInventoryFixtureItemExactSync(player.playerId, 999012, 1)
                 runtime.gachaDomain.insertPlayerGachaInfoSync(player.playerId, {
                     gachaId: 100, isAccountFirst: true, isDailyFirst: true,
                     gachaExchangePoint: 0, crazyDrawCount: 1,

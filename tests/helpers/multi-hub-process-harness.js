@@ -514,7 +514,7 @@ class MultiHubProcessHarness {
         for (const definition of TABLE_SOURCES) {
             const destination = path.join(this.runtimeRoot, definition.tableName)
             fs.mkdirSync(path.dirname(destination), { recursive: true })
-            fs.copyFileSync(path.join(projectRoot, definition.bundledPath), destination)
+            fs.copyFileSync(path.resolve(projectRoot, definition.bundledPath), destination)
         }
         const catalogRelativePath = "cdn/catalog-cn-1.4.54.json"
         const catalogDestination = path.join(this.runtimeRoot, catalogRelativePath)

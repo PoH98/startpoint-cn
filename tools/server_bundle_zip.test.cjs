@@ -373,8 +373,8 @@ test("rejects an existing archive modified in place during byte comparison", t =
         /archive.*(?:differs|conflict)|changed during byte comparison/i,
     )
     assert.equal(mutated, true)
-    assert.equal(candidateFlags & fs.constants.O_NOFOLLOW, fs.constants.O_NOFOLLOW)
-    assert.equal(existingFlags & fs.constants.O_NOFOLLOW, fs.constants.O_NOFOLLOW)
+    assert.equal(candidateFlags & fs.constants.O_NOFOLLOW, fs.constants.O_NOFOLLOW ?? 0)
+    assert.equal(existingFlags & fs.constants.O_NOFOLLOW, fs.constants.O_NOFOLLOW ?? 0)
     assert.ok(bigintFstats.get(candidateDescriptor) >= 2)
     assert.ok(bigintFstats.get(existingDescriptor) >= 2)
     const finalStatus = fs.lstatSync(archivePath, { bigint: true })

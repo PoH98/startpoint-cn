@@ -138,6 +138,12 @@ async function captureSqlAsync(operation) {
     }
 }
 
+function assertCurrencyDeduction(statements) {
+    const deductions = statements.filter(sql => /^\s*UPDATE players_items\b/i.test(sql))
+    assert.equal(deductions.length, 1)
+    assert.match(deductions[0], /SET amount = amount \+ -10(?:\.0+)?\s+WHERE .*id = 999001(?:\.0+)? AND amount \+ -10(?:\.0+)? >= 0/i)
+}
+
 async function createPlayer(label, currency = 1000) {
     const account = insertAccountSync({
         appId: "wf_cn",
@@ -252,10 +258,9 @@ test("box gacha exec rolls flushed Inventory and rewards back on late drawn-hist
     const itemWrites = measured.statements.filter(sql => (
         /^\s*INSERT\s+INTO\s+players_items\b/i.test(sql)
     ))
-    // The Inventory flush batches both items into one multi-row upsert.
     assert.equal(itemWrites.length, 1, itemWrites.join("\n---\n"))
     assert.match(itemWrites[0], /\(10002(?:\.0+)?,/)
-    assert.match(itemWrites[0], /\(999001(?:\.0+)?,/)
+    assertCurrencyDeduction(measured.statements)
     const historyWriteIndex = measured.statements.findIndex(sql => (
         /^\s*INSERT\s+INTO\s+players_box_gacha_drawn_rewards\b/i.test(sql)
     ))
@@ -454,12 +459,8 @@ test("featured early stop charges only the actual draw count", async () => {
     const itemWrites = measured.statements.filter(sql => (
         /^\s*INSERT\s+INTO\s+players_items\b/i.test(sql))
     )
-    // One multi-row Inventory flush covers both items.
     assert.equal(itemWrites.length, 1, itemWrites.join("\n---\n"))
-    assert.equal(itemWrites.filter(sql => new RegExp(
-        `\\(${CURRENCY_ITEM_ID}(?:\\.0+)?,\\s*990(?:\\.0+)?,`,
-        "i",
-    ).test(sql)).length, 1)
+    assertCurrencyDeduction(measured.statements)
     assert.equal(itemWrites.filter(sql => new RegExp(
         `\\(${REWARD_ITEM_ID}(?:\\.0+)?,\\s*1(?:\\.0+)?,`,
         "i",

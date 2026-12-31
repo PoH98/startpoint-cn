@@ -132,6 +132,8 @@ function isUnsupportedDirectorySyncError(error) {
 }
 
 function syncParentDirectoryDefault(directory) {
+    // Windows cannot fsync a directory. The file itself was synced before rename.
+    if (process.platform === "win32") return
     let descriptor = null
     let primaryError = null
     try {

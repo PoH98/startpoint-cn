@@ -47,7 +47,7 @@ export interface PreparedRewardGrantExecution {
     readonly plan: RewardGrantExecutionPlan
     readonly result: RewardGrantExecutionResult
     readonly inventoryCheckpoint: InventoryBatchCheckpoint
-    persistPlayerResources(): import("../mission/settlement").MissionSettlementResult | null
+    persistPlayerResources(): import("../player-resource-grant").ResourceGrantSettlement | null
     writeItemOverflows(): void
 }
 

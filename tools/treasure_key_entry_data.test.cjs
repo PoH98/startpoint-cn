@@ -1,28 +1,14 @@
 const assert = require("node:assert/strict")
-const { execFileSync } = require("node:child_process")
-const fs = require("node:fs")
 const path = require("node:path")
 
 const projectRoot = path.resolve(__dirname, "..")
-const directWorkspaceRoot = path.resolve(projectRoot, "..")
-const gitCommonDirectory = path.resolve(
-    projectRoot,
-    execFileSync("git", ["rev-parse", "--git-common-dir"], {
-        cwd: projectRoot,
-        encoding: "utf8",
-    }).trim(),
-)
-const workspaceRoot = fs.existsSync(path.join(directWorkspaceRoot, "wf-assets-cn"))
-    ? directWorkspaceRoot
-    : path.resolve(path.dirname(gitCommonDirectory), "..")
+const { rawRoot } = require("./helpers/orderedmap-source.cjs")
 const questEntryCosts = require(path.join(projectRoot, "assets/quest_entry_costs.json"))
 const adventEventQuests = require(path.join(
-    workspaceRoot,
-    "wf-assets-cn/orderedmap/quest/event/advent_event_quest.json",
+    rawRoot, "quest/event/advent_event_quest.json",
 ))
 const challengeDungeonQuests = require(path.join(
-    workspaceRoot,
-    "wf-assets-cn/orderedmap/quest/event/challenge_dungeon_event_quest.json",
+    rawRoot, "quest/event/challenge_dungeon_event_quest.json",
 ))
 
 const treasureQuestIds = ["1038", "1039", "1040", "2001", "2002", "2003", "2004", "2005", "2006"]

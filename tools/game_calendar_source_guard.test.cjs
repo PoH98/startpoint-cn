@@ -219,7 +219,7 @@ function findViolations(relativePath, content, patterns = FORBIDDEN_PATTERNS) {
 function findTreeViolations() {
     const violations = []
     for (const filePath of listConverterSourceFiles()) {
-        const relativePath = path.relative(path.dirname(CONVERTERS_DIR), filePath)
+        const relativePath = path.relative(path.dirname(CONVERTERS_DIR), filePath).split(path.sep).join("/")
         violations.push(...findViolations(relativePath, fs.readFileSync(filePath, "utf8")))
     }
     return violations
@@ -245,7 +245,7 @@ function findRuntimeViolations() {
 function findProductionTreeViolations() {
     const violations = []
     for (const filePath of listProductionSourceFiles()) {
-        const relativePath = path.relative(SRC_ROOT, filePath)
+        const relativePath = path.relative(SRC_ROOT, filePath).split(path.sep).join("/")
         violations.push(...findViolations(
             relativePath,
             fs.readFileSync(filePath, "utf8"),

@@ -11,7 +11,7 @@ set "MITMPROXYSCRIPTFOLDER=%BASEPATH%scripts"
 set "MITMPROXYFOLDER=%BASEPATH%.mitmproxy"
 
 :: Start the Node.js project
-start cmd.exe /k "cd /d "%BASEPATH%" && npm install && npx tsc && npm run dev"
+start cmd.exe /k "cd /d "%BASEPATH%" && npm install && npm run build:legacy && npm run dev"
 
 :: Check if mitmproxy is installed in the install directory
 if exist "%MITMPROXYFOLDER%\mitmproxy.exe" (

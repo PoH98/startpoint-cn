@@ -110,6 +110,7 @@ function getPlayer(playerId) {
         id: row.id,
         vmoney: row.vmoney,
         paidMana: row.paid_mana,
+        rankPoint: Number(require("../assets/cdndata/player_rank_full.json")["250"][0][1]),
         freeMana: row.free_mana,
         freeVmoney: row.free_vmoney,
         bondToken: row.bond_token,
@@ -567,7 +568,7 @@ async function main() {
             url: "/buy",
             payload: { viewer_id: 123, shop_type: 3, shop_item_id: 200001, number: 1 },
         })
-        assert.equal(navigationBuy.statusCode, 400)
+        assert.equal(navigationBuy.statusCode, 400, navigationBuy.body)
         assert.deepEqual(snapshot(), beforeNavigationBuy)
 
         globalNowSeconds = Date.parse("2024-10-12T12:00:00+08:00") / 1000

@@ -4,18 +4,7 @@ const fs = require("node:fs")
 const path = require("node:path")
 
 const projectRoot = path.resolve(__dirname, "..")
-const directWorkspaceRoot = path.resolve(projectRoot, "..")
-const gitCommonDirectory = path.resolve(
-    projectRoot,
-    execFileSync("git", ["rev-parse", "--git-common-dir"], {
-        cwd: projectRoot,
-        encoding: "utf8",
-    }).trim(),
-)
-const workspaceRoot = fs.existsSync(path.join(directWorkspaceRoot, "wf-assets-cn"))
-    ? directWorkspaceRoot
-    : path.resolve(path.dirname(gitCommonDirectory), "..")
-const rawRoot = path.join(workspaceRoot, "wf-assets-cn", "orderedmap")
+const { rawRoot, offline } = require("./helpers/orderedmap-source.cjs")
 
 const rawQuests = JSON.parse(fs.readFileSync(
     path.join(rawRoot, "quest/event/score_attack_event_quest.json"),
@@ -37,7 +26,8 @@ const entryCosts = JSON.parse(fs.readFileSync(
     path.join(projectRoot, "assets/quest_entry_costs.json"),
     "utf8",
 ))
-const fieldMap = JSON.parse(execFileSync("python3", [
+const fieldMap = JSON.parse(execFileSync(process.env.PYTHON || (process.platform === "win32" ? "py" : "python3"), [
+    "-X", "utf8", "-B",
     "-c",
     "import json,sys;sys.path.insert(0,'scripts');import field_map;print(json.dumps(field_map.SCORE_ATTACK))",
 ], { cwd: projectRoot, encoding: "utf8" }))
@@ -155,7 +145,16 @@ for (const [rewardId, wrappers] of Object.entries(rawBorderRewards)) {
     assert.deepEqual(converted.rewards, expectedSlots)
     convertedBorderCount++
 }
-assert.equal(convertedBorderCount, 11100)
+if (offline) {
+    // The offline fixture samples single and multi-slot rows. Pin the
+    // complete shipped table independently, including every reward value.
+    assert.equal(convertedBorderCount, 3)
+    assert.equal(Object.values(borderRewards).flat().length, 11100)
+    assert.equal(require("node:crypto").createHash("sha256").update(JSON.stringify(borderRewards)).digest("hex"),
+        "25d2b4ee0e55d5712334f6d5c7b86361d26af77d02a9b43a7b6f1e67fd7912c6")
+} else {
+    assert.equal(convertedBorderCount, 11100)
+}
 assert.deepEqual([...currentRewardKinds].sort(), [0])
 assert.equal(borderRewards["1_101"].find(value => value.id === 101075).rewards.length, 2)
 

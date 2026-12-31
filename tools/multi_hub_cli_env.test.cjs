@@ -3,6 +3,7 @@
 require("./test-workflow/bootstrap.cjs").bootstrap()
 
 const assert = require("node:assert/strict")
+const fileMode = require("./helpers/file-mode.cjs")
 const fs = require("node:fs")
 const os = require("node:os")
 const path = require("node:path")
@@ -117,7 +118,7 @@ test("interactive create appends a missing token and tightens .env permissions",
     assert.equal(prompts.length, 1)
     assert.equal(prompts[0].defaultValue, true)
     assert.equal(fs.readFileSync(envPath, "utf8"), `KEEP=value\nMULTI_HUB_TOKEN=${"a".repeat(64)}\n`)
-    assert.equal(fs.statSync(envPath).mode & 0o777, 0o600)
+    assert.equal(fs.statSync(envPath).mode & 0o777, fileMode(0o600))
 })
 
 test("interactive create does not overwrite one existing token by default", async t => {
@@ -335,6 +336,6 @@ test("only unsupported parent directory fsync errors are ignored", async t => {
                 throw Object.assign(new Error(`directory fsync ${code}`), { code })
             },
         })
-        assert.equal(fs.statSync(envPath).mode & 0o777, 0o600)
+        assert.equal(fs.statSync(envPath).mode & 0o777, fileMode(0o600))
     }
 })

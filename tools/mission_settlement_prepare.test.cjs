@@ -39,11 +39,12 @@ const {
     prepareMissionSettlement,
 } = require("../src/lib/mission/settlement-prepare")
 
-initializeDatabase()
-const db = getDb()
-const originalPrepare = db.prepare.bind(db)
 let trackedReads = null
-db.prepare = statement => {
+initializeDatabase({
+    databaseFactory: file => new (require("better-sqlite3"))(file, { verbose: recordStatement }),
+})
+const db = getDb()
+function recordStatement(statement) {
     if (trackedReads !== null && /^\s*SELECT\b/i.test(String(statement))) {
         const sql = String(statement)
         if (/\bFROM\s+players\s+WHERE\b/i.test(sql)) trackedReads.player++
@@ -51,7 +52,6 @@ db.prepare = statement => {
         if (/\bFROM\s+players_mission_battle_counters\b/i.test(sql)) trackedReads.counters++
         if (/\bFROM\s+players_periodic_snapshots\b/i.test(sql)) trackedReads.snapshots++
     }
-    return originalPrepare(statement)
 }
 const evaluationTime = new Date("2024-08-14T12:00:00.000Z")
 
@@ -243,7 +243,6 @@ test("Pass weekly cold start preserves the settlement missing-player error", () 
 
 test.after(() => {
     passCardDomain.ensurePlayerPassCardLoginProgressSync = realEnsure
-    db.prepare = originalPrepare
     if (db.open) db.close()
     fs.rmSync(databaseDirectory, { recursive: true, force: true })
     if (previousDataDirectory === undefined) delete process.env.DATA_DIR

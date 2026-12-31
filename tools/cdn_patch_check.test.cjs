@@ -124,7 +124,7 @@ test("patch check CLI emits one JSON result and sanitizes failures", async () =>
     exitCodes.length = 0
     const failed = await runPatchCheckCli([], {
         projectRoot: "/project",
-        runCheck: async () => { throw new Error(`invalid /project/private/archive.zip`) },
+        runCheck: async () => { throw new Error(`invalid ${path.resolve("/project/private/archive.zip")}`) },
         stdout: { write: value => { stdout += value } },
         stderr: { write: value => { stderr += value } },
         setExitCode: code => { exitCodes.push(code) },

@@ -63,7 +63,7 @@ test("S1：活 pid 锁即使超龄也不接管 → 总窗口超时（TIMEOUT）"
     agedLock(contentStateDir, { pid: process.pid, ageMs: 120_000 })
     await assert.rejects(
         acquireContentSyncLock(contentStateDir, {
-            timeoutMs: 60, pollIntervalMs: 5, staleThresholdMs: 60_000,
+            timeoutMs: 60, pollIntervalMs: 5, staleThresholdMs: 150,
             isProcessAlive: () => true,
         }),
         error => error instanceof ContentSyncLockError
@@ -79,7 +79,7 @@ test("S1：pid 存活（注入恒活）→ 不接管，超时失败", async t =>
     agedLock(contentStateDir, { pid: process.pid, ageMs: 120_000 })
     await assert.rejects(
         acquireContentSyncLock(contentStateDir, {
-            timeoutMs: 60, pollIntervalMs: 5, staleThresholdMs: 60_000,
+            timeoutMs: 60, pollIntervalMs: 5, staleThresholdMs: 150,
             isProcessAlive: () => true, // 模拟 pid 复用为无关进程：ESRCH 不出现 → 不接管
         }),
         error => error instanceof ContentSyncLockError && error.code === "CONTENT_SYNC_LOCK_TIMEOUT",
@@ -92,7 +92,7 @@ test("S2：空锁文件（SIGKILL 落在 open 与 write 之间）→ 超时后�
     const { contentStateDir } = createSandbox(t, "lock-stale-empty-")
     fs.writeFileSync(path.join(contentStateDir, "sync.lock"), "")
     const lock = await acquireContentSyncLock(contentStateDir, {
-        timeoutMs: 60, pollIntervalMs: 5, staleThresholdMs: 60_000,
+        timeoutMs: 60, pollIntervalMs: 5, staleThresholdMs: 150,
     })
     await lock.release()
 })
@@ -101,7 +101,7 @@ test("S2：垃圾内容锁 → 超时后接管", async t => {
     const { contentStateDir } = createSandbox(t, "lock-stale-garbage-")
     fs.writeFileSync(path.join(contentStateDir, "sync.lock"), "old lock")
     const lock = await acquireContentSyncLock(contentStateDir, {
-        timeoutMs: 60, pollIntervalMs: 5, staleThresholdMs: 60_000,
+        timeoutMs: 60, pollIntervalMs: 5, staleThresholdMs: 150,
     })
     await lock.release()
 })
@@ -136,7 +136,7 @@ test("S1+S2：接管后原等待者正常获得锁并 release；接管失败回�
     // 第二个等待者：现在锁是活的（本测试进程持有）→ 超时失败（回落语义）
     await assert.rejects(
         acquireContentSyncLock(contentStateDir, {
-            timeoutMs: 60, pollIntervalMs: 5, staleThresholdMs: 60_000,
+            timeoutMs: 60, pollIntervalMs: 5, staleThresholdMs: 150,
             isProcessAlive: () => true,
         }),
         error => error instanceof ContentSyncLockError && error.code === "CONTENT_SYNC_LOCK_TIMEOUT",

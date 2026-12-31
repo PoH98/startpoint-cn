@@ -18,6 +18,29 @@ try {
 function makeLayout(t) {
     const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), "content-smoke-test-"))
     t.after(() => fs.rmSync(sandbox, { recursive: true, force: true }))
+    // Windows chmod cannot represent owner/group permissions. Track the requested
+    // POSIX mode only for this fixture's directories, preserving real inode and link checks.
+    if (process.platform === "win32") {
+        const modes = new Map()
+        const { mkdirSync, chmodSync, lstatSync } = fs
+        t.mock.method(fs, "mkdirSync", (file, options) => {
+            const result = mkdirSync(file, options)
+            if (options?.mode !== undefined) modes.set(path.resolve(file), options.mode)
+            return result
+        })
+        t.mock.method(fs, "chmodSync", (file, mode) => {
+            chmodSync(file, mode)
+            modes.set(path.resolve(file), mode)
+        })
+        t.mock.method(fs, "lstatSync", (file, options) => {
+            const stat = lstatSync(file, options)
+            const mode = modes.get(path.resolve(file))
+            if (mode !== undefined && stat.isDirectory() && options?.bigint) {
+                stat.mode = (stat.mode & ~0o777n) | BigInt(mode)
+            }
+            return stat
+        })
+    }
     const projectRoot = path.join(sandbox, "project")
     const cdnRoot = path.join(sandbox, "cdn")
     const contentRoot = path.join(sandbox, "content")

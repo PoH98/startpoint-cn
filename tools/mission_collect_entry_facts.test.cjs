@@ -16,7 +16,7 @@ const previousDatabaseDirectory = process.env.WDFP_DATABASE_DIR
 process.env.DATA_DIR = dataDirectory
 delete process.env.WDFP_DATABASE_DIR
 
-const { initializeDatabase } = require("../src/data")
+const { initializeDatabase, closeDatabase } = require("../src/data")
 const { getDb } = require("../src/data/db")
 const { insertAccountSync } = require("../src/data/domains/account")
 const { insertDefaultPlayerSync } = require("../src/data/domains/player")
@@ -39,6 +39,7 @@ test.after(() => {
     else process.env.DATA_DIR = previousDataDirectory
     if (previousDatabaseDirectory === undefined) delete process.env.WDFP_DATABASE_DIR
     else process.env.WDFP_DATABASE_DIR = previousDatabaseDirectory
+    closeDatabase()
     fs.rmSync(dataDirectory, { recursive: true, force: true })
 })
 process.once("exit", () => {
@@ -46,6 +47,7 @@ process.once("exit", () => {
     else process.env.DATA_DIR = previousDataDirectory
     if (previousDatabaseDirectory === undefined) delete process.env.WDFP_DATABASE_DIR
     else process.env.WDFP_DATABASE_DIR = previousDatabaseDirectory
+    closeDatabase()
     fs.rmSync(dataDirectory, { recursive: true, force: true })
 })
 

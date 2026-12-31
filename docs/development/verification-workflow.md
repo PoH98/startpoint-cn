@@ -32,9 +32,16 @@ node tools/example.test.cjs   # 纯断言式（无 node:test）文件用直跑
 - `integration:*`：编译路由、运行时生命周期、内容快照、数据库、活动、任务、关卡和 CDN 集成测试；
 - `admin`：管理后台源码与接口契约测试；
 - `generator:mission-event`：完全使用 tracked 资产、可快速复现的活动任务规则生成器测试，属于普通 `full`；
-- `TEST_GROUPS.generator`：依赖仓库外原始数据的旧 external generator 叶组，不进入 `full`；
-- `AGGREGATE_GROUPS.generator`：显式运行生成器总组时同时展开旧 external 叶组和 `generator:mission-event`；
-- `full`：全部 quick、integration、admin 以及自包含的 `generator:mission-event`，仍不包含旧 external generator。
+- `generator` 包含关卡、抽卡和商店等生成器测试。显式运行生成器总组时也会运行 `generator:mission-event`。
+- `npm run test:full` 运行全部 quick、integration、admin 和两个生成器分组。
+
+### 生成器数据来源
+
+生成器测试需要 Python 3。Windows 默认使用 `py`，其他平台使用 `python3`，也可将环境变量 `PYTHON` 指向解释器。
+
+七个使用 OrderedMap 的测试优先读取项目或主检出目录旁的 `../wf-assets-cn/orderedmap/`。如果存在 `wf-assets-cn` 但缺少所需文件，测试会报告缺失文件，避免混用不同来源的数据。
+
+没有该仓库时，测试读取 `tools/fixtures/orderedmap/`。这些输入由已提交的 CN 1.4.54 运行表按转换器列定义整理而成，供离线回归使用。未用列可为空，部分表只选代表行。无限演武分数奖励另校验完整运行表的行数及摘要。离线测试无法验证上游数据是否发生变化，发布前仍需用原始数据执行来源一致性检查。
 
 并行只用于已经确认使用独立进程、内存状态或唯一临时数据库的分组。依赖回环端口、共享生命周期或顺序状态的测试保持串行。测试必须使用临时数据目录，不得修改真实 `.database/`、Content Release、seed 状态或玩家存档。
 

@@ -43,36 +43,6 @@ const SNAPSHOT_PATH = path.join(
     "awake_owner_focused_baseline.json",
 )
 
-function installSqlExecutionCounter(database) {
-    const counter = createSqlCounter()
-    const originalPrepare = database.prepare
-    database.prepare = function countedPrepare(sql) {
-        const statement = originalPrepare.call(this, sql)
-        let proxy
-        proxy = new Proxy(statement, {
-            get(target, property) {
-                const value = Reflect.get(target, property, target)
-                if (typeof value !== "function") return value
-                if (["all", "get", "iterate", "run"].includes(property)) {
-                    return (...args) => {
-                        counter.observe(sql)
-                        return Reflect.apply(value, target, args)
-                    }
-                }
-                return (...args) => {
-                    const result = Reflect.apply(value, target, args)
-                    return result === target ? proxy : result
-                }
-            },
-        })
-        return proxy
-    }
-    return {
-        snapshot: () => counter.snapshot(),
-        restore() { database.prepare = originalPrepare },
-    }
-}
-
 function installLoaderCounter() {
     const module = require("../../src/lib/mission/production-fact-loaders")
     const { getFactKeyId } = require("../../src/lib/mission/facts/fact-key")
@@ -159,7 +129,7 @@ function loadRuntime(fixture) {
     }
 }
 
-async function runScenario(scenario, runtime, publicationObserver) {
+async function runScenario(scenario, runtime, publicationObserver, trace) {
     const fixture = await scenario.prepare()
     const dbBefore = scenario.state(fixture)
     const request = scenario.request(fixture)
@@ -171,7 +141,8 @@ async function runScenario(scenario, runtime, publicationObserver) {
     let publicationObservation
     let primaryError = null
     try {
-        sqlCounter = installSqlExecutionCounter(runtime.getDb())
+        sqlCounter = createSqlCounter()
+        trace.counter = sqlCounter
         loaderCounter = installLoaderCounter()
         computeCounter = installComputeCounter(
             require("../../src/lib/mission/registry").getComputer,
@@ -208,7 +179,7 @@ async function runScenario(scenario, runtime, publicationObserver) {
         () => evaluationCounter?.restore(),
         () => computeCounter?.restore(),
         () => loaderCounter?.restore(),
-        () => sqlCounter?.restore(),
+        () => { trace.counter = null },
     ]) {
         try { restore() } catch (error) { cleanupErrors.push(error) }
     }
@@ -258,7 +229,10 @@ async function runAwakeOwnerFocusedBaseline() {
         console.error = () => {}
         restoreRandomInt = installDeterministicRandomInt()
         publicationObserver = installAwakeOwnerFocusedObserver()
+        // Observe executions, including lookups prepared before the measured request.
+        const trace = { counter: null }
         fixture = await createAwakeOwnerFactPublicationFixture({
+            verbose: sql => trace.counter?.observe(sql),
             additionalTableNames: [
                 "gacha.json",
                 "gacha_pool.json",
@@ -282,7 +256,7 @@ async function runAwakeOwnerFocusedBaseline() {
         }
         const results = {}
         for (const scenario of scenarios) {
-            results[scenario.name] = await runScenario(scenario, runtime, publicationObserver)
+            results[scenario.name] = await runScenario(scenario, runtime, publicationObserver, trace)
         }
         report = createAwakeOwnerFocusedReport(results)
     } catch (error) {

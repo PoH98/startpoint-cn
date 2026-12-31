@@ -673,12 +673,11 @@ test("500-entry owner admission keeps reads and transaction structure constant",
     assert.equal(getPlayerSync(playerId).freeMana, 1000)
     assert.equal(getPlayerItemSync(playerId, COST_ITEM_ID), 500)
     assert.equal(getPlayerItemSync(playerId, REWARD_ITEM_ID), 500)
-    // Owner's after-write player snapshot for the in-transaction Active
-    // Mission publication (1) + mana 奖励入账触发的玛纳任务结算钩子的评估
-    // 读取（+1，任务写入点结算特性的预期成本，整批 O(1)）。
+    // Three player snapshots plus the mana capacity check, independent of batch size.
+    assert.equal(measured.statements.filter(sql => /SELECT free_mana, paid_mana FROM players/i.test(sql)).length, 1)
     assert.equal(measured.statements.filter(statement => (
         /FROM players\s+WHERE id =/i.test(statement)
-    )).length, 3)
+    )).length, 4)
     assert.equal(measured.statements.filter(statement => (
         /CROSS JOIN players_shop_purchase_counters/i.test(statement)
     )).length, 1)

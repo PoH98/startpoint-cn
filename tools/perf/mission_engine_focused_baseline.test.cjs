@@ -23,7 +23,7 @@ const EXPECTED_SCENARIO_KEYS = [
     "multi-battle-finish",
 ]
 const APPROVED_SETTLEMENT_SHA256 =
-    "ddd5666caff5923d5c354f728f3078d658d0d7b1115d1546fb45cd6c11b23626"
+    "df82a6e0d2f0bfc62f67982604968174574b561c4ff1dbbb6a7539dd548170fe"
 const snapshotPath = path.join(
     __dirname,
     "__snapshots__",

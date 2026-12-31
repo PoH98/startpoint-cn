@@ -39,7 +39,7 @@ function sorted(value) {
 function probeSource() {
     return `
 "use strict"
-require("./test-workflow/bootstrap.cjs").bootstrap()
+require("ts-node/register/transpile-only")
 const { randomUUID } = require("node:crypto")
 const fs = require("node:fs")
 const os = require("node:os")

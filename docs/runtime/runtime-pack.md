@@ -25,8 +25,8 @@ Runtime Pack 只能包含 `node/`、`node_modules/` 和 manifest；不允许符�
   "runtimeId": "sha256:<manifest-content-digest>",
   "runtimeApi": 1,
   "node": {
-    "version": "20.12.2",
-    "abi": "115",
+    "version": "24.18.0",
+    "abi": "137",
     "platform": "android",
     "arch": "arm64"
   },
@@ -51,7 +51,7 @@ Runtime Pack 只能包含 `node/`、`node_modules/` 和 manifest；不允许符�
 - `entry` 当前固定为 `node/bin/node`。`executables` 是稳定排序、无重复的 POSIX 相对路径列表，必须包含 `entry`；宿主解包后应为这些文件设置可执行权限。
 - `files` 按 UTF-8 字节序稳定排序，每项记录 POSIX 相对路径、字节数和小写 SHA-256。路径不能是绝对路径、包含 `..`、反斜杠、空段或符号链接。
 
-服务端 Bundle 的 `requires.runtimeApi`、`requires.dependencyLock` 必须分别与 Runtime Pack 的 `runtimeApi`、`dependencyLock` 一致。Android 可行性验证固定使用一个完整 Node 20 版本和目标 ABI；版本或 ABI 变化必须重新构建整套 Runtime Pack。
+服务端 Bundle 的 `requires.runtimeApi`、`requires.dependencyLock` 必须分别与 Runtime Pack 的 `runtimeApi`、`dependencyLock` 一致。Android 可行性验证应固定使用一个完整的受支持 Node.js 版本和目标 ABI；版本或 ABI 变化必须重新构建整套 Runtime Pack。
 
 ## 校验
 
@@ -61,7 +61,7 @@ Runtime Pack 只能包含 `node/`、`node_modules/` 和 manifest；不允许符�
 npm run verify:runtime-pack -- <RUNTIME_PACK> \
   --platform android \
   --arch arm64 \
-  --node-abi 115 \
+  --node-abi 137 \
   --dependency-lock sha256:<package-lock digest>
 ```
 

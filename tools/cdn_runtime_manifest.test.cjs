@@ -186,7 +186,7 @@ test("runtime validation reports stable relative-path errors for missing, wrong-
         await assert.rejects(
             validateCdnRuntimeFiles(manifest, cdnRoot, {
                 stat: async filePath => {
-                    const relativePath = path.relative(cdnRoot, filePath)
+                    const relativePath = path.relative(cdnRoot, filePath).split(path.sep).join("/")
                     const metadata = relativePath === entityPath
                         ? manifest.entityLists
                         : manifest.catalogInput.archives.find(item => item.relativePath === relativePath)

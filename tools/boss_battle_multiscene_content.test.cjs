@@ -4,24 +4,15 @@ const fs = require("node:fs")
 const path = require("node:path")
 
 const projectRoot = path.resolve(__dirname, "..")
-const directWorkspaceRoot = path.resolve(projectRoot, "..")
-const gitCommonDirectory = path.resolve(
-    projectRoot,
-    execFileSync("git", ["rev-parse", "--git-common-dir"], {
-        cwd: projectRoot,
-        encoding: "utf8",
-    }).trim(),
-)
-const workspaceRoot = fs.existsSync(path.join(directWorkspaceRoot, "wf-assets-cn"))
-    ? directWorkspaceRoot
-    : path.resolve(path.dirname(gitCommonDirectory), "..")
+const { rawRoot } = require("./helpers/orderedmap-source.cjs")
 const rawQuests = JSON.parse(fs.readFileSync(
-    path.join(workspaceRoot, "wf-assets-cn/orderedmap/quest/boss_battle_quest.json"),
+    path.join(rawRoot, "quest/boss_battle_quest.json"),
     "utf8",
 ))
 const bundledQuests = require(path.join(projectRoot, "assets/boss_battle_quest.json"))
 
-const converted = JSON.parse(execFileSync("python3", [
+const converted = JSON.parse(execFileSync(process.env.PYTHON || (process.platform === "win32" ? "py" : "python3"), [
+    "-X", "utf8", "-B",
     "-c",
     [
         "import json, sys",

@@ -353,7 +353,9 @@ async function main() {
             headers: { "content-type": "application/x-www-form-urlencoded" },
             payload: encodeRequest(finishPayload),
         })
-        assert.equal(duplicateFinish.statusCode, 400)
+        // A replay returns the cached result without settling mission progress twice.
+        assert.equal(duplicateFinish.statusCode, 200)
+        assert.deepEqual(duplicateFinish.rawPayload, finish.rawPayload)
         assert.equal(getPlayerCategoryMissionsSync(playerId, 9)[13].progress, 100)
 
         const dailyMazeStart = await fastify.inject({

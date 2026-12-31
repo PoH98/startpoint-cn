@@ -1,6 +1,7 @@
 require("./test-workflow/bootstrap.cjs").bootstrap()
 
 const assert = require("node:assert/strict")
+const fileMode = require("./helpers/file-mode.cjs")
 const fs = require("node:fs")
 const os = require("node:os")
 const path = require("node:path")
@@ -98,7 +99,7 @@ test("store accepts only the exact three canonical fields", () => {
     offsetMs: TARGET_MS - NOW_MS,
     generatedAt: "2026-08-06T03:00:00.000Z",
   })
-  assert.equal(fs.statSync(paths.filePath).mode & 0o777, 0o600)
+  assert.equal(fs.statSync(paths.filePath).mode & 0o777, fileMode(0o600))
 
   for (const value of [
     {

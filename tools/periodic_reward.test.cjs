@@ -14,7 +14,7 @@ const { convertQuestTree } = require("../src/content/converters/quest")
 const { findTableSource } = require("../src/content/sync/table-registry")
 
 const projectRoot = path.resolve(__dirname, "..")
-const rawRoot = path.join(projectRoot, "..", "wf-assets-cn", "orderedmap")
+const { rawRoot } = require("./helpers/orderedmap-source.cjs")
 
 function readOrderedMapJson(relativePath) {
     return JSON.parse(fs.readFileSync(path.join(rawRoot, relativePath), "utf8"))

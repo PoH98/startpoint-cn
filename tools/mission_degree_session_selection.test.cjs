@@ -15,9 +15,10 @@ process.env.DATA_DIR = databaseDirectory
 process.once("exit", () => {
     if (previousDataDirectory === undefined) delete process.env.DATA_DIR
     else process.env.DATA_DIR = previousDataDirectory
+    closeDatabase()
     fs.rmSync(databaseDirectory, { recursive: true, force: true })
 })
-const { initializeDatabase } = require("../src/data")
+const { initializeDatabase, closeDatabase } = require("../src/data")
 initializeDatabase()
 
 const restoreContentSnapshot = require("./helpers/install-bundled-gameplay-snapshot.cjs")

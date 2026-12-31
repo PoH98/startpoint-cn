@@ -20,6 +20,7 @@ function stubModule(relativePath, exports) {
 }
 
 stubModule("../src/data/db", {
+    ...require("../src/data/db"),
     getDb: () => ({ transaction: operation => operation }),
 })
 stubModule("../src/data/domains/quest_active", {

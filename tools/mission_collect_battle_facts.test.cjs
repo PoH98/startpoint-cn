@@ -17,13 +17,14 @@ delete process.env.WDFP_DATABASE_DIR
 
 function cleanup() {
     restoreContentSnapshot()
+    closeDatabase()
     fs.rmSync(databaseDirectory, { recursive: true, force: true })
     if (previousDataDirectory === undefined) delete process.env.DATA_DIR
     else process.env.DATA_DIR = previousDataDirectory
 }
 process.once("exit", cleanup)
 
-const { initializeDatabase } = require("../src/data")
+const { initializeDatabase, closeDatabase } = require("../src/data")
 const { insertAccountSync } = require("../src/data/domains/account")
 const {
     getPlayerCategoryMissionsSync,

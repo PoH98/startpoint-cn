@@ -1,6 +1,7 @@
 "use strict"
 
 const assert = require("node:assert/strict")
+const fileMode = require("../helpers/file-mode.cjs")
 const { spawnSync } = require("node:child_process")
 const fs = require("node:fs")
 const os = require("node:os")
@@ -717,7 +718,7 @@ test("runCli preserves output and removes its temporary file when rename fails",
         }), /rename failure/)
         assert.equal(stdout, "")
         assert.equal(fs.readFileSync(output, "utf8"), "original")
-        assert.equal(fs.statSync(output).mode & 0o777, 0o640)
+        assert.equal(fs.statSync(output).mode & 0o777, fileMode(0o640))
         assert.deepEqual(fs.readdirSync(directory), ["report.json"])
     } finally {
         fs.rmSync(directory, { recursive: true, force: true })

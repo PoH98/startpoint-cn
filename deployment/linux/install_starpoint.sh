@@ -90,8 +90,8 @@ add_node_repo() {
     #Perma-link to ensure it's the same version of this file always.
     log -i Configuring Nodesource Distribution repository....
     wget -O "$DEPLOYMENT_DIRECTORY/Nodesource_LICENSE.md" "https://raw.githubusercontent.com/nodesource/distributions/f80a2491c9c5b261952687cf19a7d47c7e498bb6/LICENSE.md"
-    wget -O "$DEPLOYMENT_DIRECTORY/Nodesource_node_repo_setup_script.sh" "https://raw.githubusercontent.com/nodesource/distributions/f80a2491c9c5b261952687cf19a7d47c7e498bb6/scripts/deb/setup_20.x"
-    echo "e0f0bf8ae8ba61a819e55e53faa47f5cb189afaba5fd151cbfd17e4116e704978ba350c46864e41e326570180e81d30a16b58ee21df3776ea11692b50e4c0385" "$DEPLOYMENT_DIRECTORY/Nodesource_node_repo_setup_script.sh"\
+    wget -O "$DEPLOYMENT_DIRECTORY/Nodesource_node_repo_setup_script.sh" "https://raw.githubusercontent.com/nodesource/distributions/f80a2491c9c5b261952687cf19a7d47c7e498bb6/scripts/deb/setup_22.x"
+    echo "18786ceb671201381f1b48c295a7ef6c31d2b56c8ab699425b1272a39173f2271d9343f1ee67fbb9b3e04749f4e7ad62f90884d10e18bea3816e926fbe6f8b69" "$DEPLOYMENT_DIRECTORY/Nodesource_node_repo_setup_script.sh"\
       | sha512sum --check --status || on_step_fail $? "Acquired Nodesource install script does not match expected hash!" || return $?
     log Temporarily downloaded Nodesource repository setup script to $DEPLOYMENT_DIRECTORY/Nodesource_node_repo_setup_script.sh, along with its license. Please examine during the duration of this step.
     if [ "$INSTALL_AUTO_RUN" = false ] && ! prompt_yes_no "Add Nodesource repository to apt-get keyring? If not, will have to exit just in case...." ; then exit 0; fi
@@ -106,7 +106,7 @@ add_node_repo() {
 
 #Requires apt package manager
 install_node() {
-    : ${NODE_VERSION:="20.x"}
+    : ${NODE_VERSION:="22.x"}
     if [ "$AUTO_INSTALL_PACKAGES" = true ]; then
         apt-get install nodejs -y
     else
@@ -115,17 +115,18 @@ install_node() {
 }
 
 ensure_node_installed(){
-    echo 'Checking for node version 20 or greater....'
+    echo 'Checking for node version 22.14 or greater....'
     node_version="$(node -v)"
     if [ "$?" -ne 0  ]; then
-        export NODE_VERSION="20.x"
+        export NODE_VERSION="22.x"
         add_node_repo || return $?
         install_node
         return $?
     fi
-    node_version=${node_version%.*.*}
-    node_version=${node_version#v*}
-    if [ $node_version -lt 20 ] && [ "$INSTALL_AUTO_RUN" = true ] || prompt_yes_no "NodeJS is version $node_version, but a minimum of 20 is required. Install node version 20.x?" ; then
+    if ! node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit((major > 22 || (major === 22 && minor >= 14)) && Number(process.versions.napi) >= 10 ? 0 : 1)'; then
+        if [ "$INSTALL_AUTO_RUN" != true ] && ! prompt_yes_no "NodeJS is version $node_version, but a minimum of 22.14 is required. Install node version 22.x?" ; then
+            return 1
+        fi
         add_node_repo || return $?
         install_node
         return $?
@@ -232,7 +233,7 @@ print_help() {
 Install Starpoint on a Linux system. Currently, only debian-based distributions are supported at this time.
 This script will install the following dependencies for StarPoint:
 
-- NodeJS >= v20.x
+- NodeJS >= v22.14
 
 This script allows configuring the following dependencies for a script:
 
@@ -283,7 +284,7 @@ Starpoint version: $STARPOINT_VERSION
 Starpoint run directory: $STARPOINT_ROOT/out
 Deployment configuration directory: $DEPLOYMENT_DIRECTORY
 Overwrite existing configuration files: $FORCE_CONFIGURE_DEPENDENCIES
-Node version: 20.x+
+Node version: 22.14+
 Reverse Proxy: NGINX
 DNS: dnsmasq
 Expected Proxy IP: $PROXY_IP

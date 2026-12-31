@@ -1,6 +1,7 @@
 "use strict"
 
 const assert = require("node:assert/strict")
+const fileMode = require("../helpers/file-mode.cjs")
 const fs = require("node:fs")
 const os = require("node:os")
 const path = require("node:path")
@@ -268,11 +269,11 @@ test("atomicWriteFile preserves existing modes and creates new files with mode 0
             fs.writeFileSync(outputPath, "original", { mode })
             fs.chmodSync(outputPath, mode)
             atomicWriteFile(outputPath, "replacement", fs)
-            assert.equal(fs.statSync(outputPath).mode & 0o777, mode)
+            assert.equal(fs.statSync(outputPath).mode & 0o777, fileMode(mode))
         }
         const newPath = path.join(directory, "new.json")
         atomicWriteFile(newPath, "new", fs)
-        assert.equal(fs.statSync(newPath).mode & 0o777, 0o600)
+        assert.equal(fs.statSync(newPath).mode & 0o777, fileMode(0o600))
     } finally {
         fs.rmSync(directory, { recursive: true, force: true })
     }

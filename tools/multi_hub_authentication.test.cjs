@@ -86,8 +86,7 @@ test("authentication rejection event type requires credential IDs only for revok
     t.after(() => fs.rmSync(root, { recursive: true, force: true }))
     const sourcePath = path.join(root, "contract.ts")
     const targetPath = path.join(projectRoot, "src/multi/hub/authentication-rejections")
-    const relativeTarget = path.relative(root, targetPath).replaceAll(path.sep, "/")
-    const importTarget = relativeTarget.startsWith(".") ? relativeTarget : `./${relativeTarget}`
+    const importTarget = targetPath.replaceAll(path.sep, "/")
     fs.writeFileSync(sourcePath, `
 import type { AuthenticationRejectionEvent } from ${JSON.stringify(importTarget)}
 
@@ -109,16 +108,12 @@ void unknownWithId
 `, "utf8")
 
     const result = spawnSync(process.execPath, [
-        path.join(projectRoot, "node_modules/typescript/bin/tsc"),
+        path.join(projectRoot, "node_modules/tsc7/bin/tsc"),
         "--noEmit",
         "--strict",
         "--skipLibCheck",
-        "--module",
-        "commonjs",
-        "--moduleResolution",
-        "node",
-        "--target",
-        "es2016",
+        "--ignoreConfig", "--module", "node16", "--types", "node",
+        "--target", "es2022",
         sourcePath,
     ], { cwd: projectRoot, encoding: "utf8" })
     assert.equal(result.status, 0, `${result.stdout}${result.stderr}`)

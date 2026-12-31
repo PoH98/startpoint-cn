@@ -25,7 +25,7 @@ require.cache[dbModulePath] = {
     id: dbModulePath,
     filename: dbModulePath,
     loaded: true,
-    exports: { getDb: () => db },
+    exports: { getDb: () => db, prepareLookup: sql => () => db.prepare(sql) },
 }
 
 const quest = require("../src/data/domains/quest")

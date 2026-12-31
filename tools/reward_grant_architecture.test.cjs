@@ -108,7 +108,7 @@ test("public RewardGrant projection entrypoint stays side-effect-free", () => {
 test("production consumers use the public barrel and contain no legacy result fields", () => {
     const forbidden = /reward-grant\/(?:executor|plan|types|entry-result|owner-executor|owner-currency|known-player|inventory-adapter)|\b(?:createRewardGrantPlan|RewardGrantPlan|RewardGrantResult|RewardGrantPlayerAfter|InternalRewardGrantResult|InternalRewardGrantEntryResult|itemDeltas|givePlayerRewardSync|givePlayerRewardsSync|givePlayerScoreRewardsSync|rewardPlayerGachaDrawResultLegacySync)\b/
     for (const file of productionTsFiles()) {
-        const relative = path.relative(projectRoot, file)
+        const relative = path.relative(projectRoot, file).split(path.sep).join("/")
         if (relative.startsWith("src/legacy/")) continue
         assert.doesNotMatch(read(relative), forbidden, relative)
     }
@@ -117,7 +117,7 @@ test("production consumers use the public barrel and contain no legacy result fi
 test("production consumers cannot import RewardGrant target internals directly", () => {
     const directTargetImport = /(?:from\s*["'][^"']*reward-grant\/(?:execution-(?:assets|contract|engine|outcome|plan|result)|snapshot|transaction-executor)|require\(\s*["'][^"']*reward-grant\/(?:execution-(?:assets|contract|engine|outcome|plan|result)|snapshot|transaction-executor))/
     for (const file of productionTsFiles()) {
-        const relative = path.relative(projectRoot, file)
+        const relative = path.relative(projectRoot, file).split(path.sep).join("/")
         if (relative.startsWith("src/legacy/") || relative.startsWith("src/lib/reward-grant/")) continue
         assert.doesNotMatch(read(relative), directTargetImport, relative)
     }

@@ -198,7 +198,8 @@ function removeLegacyStateFile(
 }
 
 function flushFile(file: string, fileSystem: DataVolumeFileSystem): void {
-    const descriptor = fileSystem.openSync(file, "r");
+    // Windows requires write access to flush the copied file.
+    const descriptor = fileSystem.openSync(file, process.platform === "win32" ? "r+" : "r");
     try {
         fileSystem.fsyncSync(descriptor);
     } finally {

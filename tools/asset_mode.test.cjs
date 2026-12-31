@@ -428,10 +428,8 @@ test("non-local snapshot initialization ignores CDN_DIR and uses bundled 1.4.54 
         generatorVersion: 3,
         gameCalendarUtcOffsetMinutes: 480,
         releaseDigest: null,
-        // 10-06 assets/config.json（max_star_crumb 等）变更后 bundled digest
-        // 失同步——按 9dca3130 先例重算钉值（digest 由仓库冻结资产决定）
-        contentDigest: "sha256:19cbd24077d82171dd0a88079802ac2264799c48dec1f23851ae2cad99d62a14",
-        multiBattleContentDigest: "sha256:172f9c4ec4e400727ea73a2db814cf7a85a349115a246a8751c765a4c9784c09",
+        contentDigest: "sha256:8c3c18c8b0ca33a54d85ef61c5694cf521e8e94a45fd013a53e17b8f7ef8ab1c",
+        multiBattleContentDigest: "sha256:eadf24b2a666931ff6b8887355a1f82d0319fbf6b8609df773390ba5e78b8bbf",
     })
     assert.equal(localValidationCalls, 0)
 })

@@ -169,7 +169,7 @@ async function createAwakeOwnerFactPublicationFixture(options = {}) {
         setServerTimeOffset(Date.parse("2024-08-14T12:00:00.000Z") - Date.now())
 
         const database = data.initializeDatabase({
-            databaseFactory: databasePath => new BetterSqlite3(databasePath),
+            databaseFactory: databasePath => new BetterSqlite3(databasePath, options.verbose ? { verbose: options.verbose } : {}),
         })
         initialized = true
         app = Fastify({ logger: false })

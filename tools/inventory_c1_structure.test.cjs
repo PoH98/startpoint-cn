@@ -28,7 +28,7 @@ test("activated Inventory plans are imported only by reviewed production adapter
         if (planModuleFiles.has(file)) continue
         const source = fs.readFileSync(file, "utf8")
         if ([...planSymbols, ...planModules].some(token => source.includes(token))) {
-            violations.push(path.relative(projectRoot, file))
+            violations.push(path.relative(projectRoot, file).split(path.sep).join("/"))
         }
     }
     assert.deepEqual(violations, [

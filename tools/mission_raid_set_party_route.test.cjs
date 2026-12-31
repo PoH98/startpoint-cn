@@ -82,6 +82,7 @@ stubModule("../src/data/domains/equipment", {
 })
 stubModule("../src/data/domains/item", { getPlayerItemsSync: () => ({}) })
 stubModule("../src/data/domains/party", {
+    getPlayerPartyGroupListSync: () => ({}),
     getPlayerPartyLoadoutSync: () => null,
     updatePlayerPartySync(playerId, slot, party, groupId) {
         db.prepare(`

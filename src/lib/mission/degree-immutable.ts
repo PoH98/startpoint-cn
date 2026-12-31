@@ -58,10 +58,10 @@ class ReadonlyMapView<Key, Value> implements ReadonlyMap<Key, Value> {
     get size(): number { return this.#values.size }
     get(key: Key): Value | undefined { return this.#values.get(key) }
     has(key: Key): boolean { return this.#values.has(key) }
-    entries(): IterableIterator<[Key, Value]> { return this.#values.entries() }
-    keys(): IterableIterator<Key> { return this.#values.keys() }
-    values(): IterableIterator<Value> { return this.#values.values() }
-    [Symbol.iterator](): IterableIterator<[Key, Value]> { return this.#values[Symbol.iterator]() }
+    entries() { return this.#values.entries() }
+    keys() { return this.#values.keys() }
+    values() { return this.#values.values() }
+    [Symbol.iterator]() { return this.#values[Symbol.iterator]() }
     forEach(
         callback: (value: Value, key: Key, map: ReadonlyMap<Key, Value>) => void,
         thisArg?: unknown,
@@ -80,10 +80,10 @@ class ReadonlySetView<Value> implements ReadonlySet<Value> {
 
     get size(): number { return this.#values.size }
     has(value: Value): boolean { return this.#values.has(value) }
-    entries(): IterableIterator<[Value, Value]> { return this.#values.entries() }
-    keys(): IterableIterator<Value> { return this.#values.keys() }
-    values(): IterableIterator<Value> { return this.#values.values() }
-    [Symbol.iterator](): IterableIterator<Value> { return this.#values[Symbol.iterator]() }
+    entries() { return this.#values.entries() }
+    keys() { return this.#values.keys() }
+    values() { return this.#values.values() }
+    [Symbol.iterator]() { return this.#values[Symbol.iterator]() }
     forEach(
         callback: (value: Value, valueAgain: Value, set: ReadonlySet<Value>) => void,
         thisArg?: unknown,

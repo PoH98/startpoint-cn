@@ -74,7 +74,7 @@ runtime-pack/
 
 Supervisor 必须先验证 Runtime Pack 文件集合、摘要、平台/架构和 Node ABI，再核对 Runtime Pack 与 Server Bundle 的 `runtimeApi`、Node 版本和 `dependencyLock`；任一条件不兼容时不得执行运行入口。
 
-日常开发和普通服务器部署使用当前环境默认 Node.js，不维护 Node 20/22 两套命令。Runtime Pack 制作者仍必须记录实际打包的完整 Node 版本和 ABI；依赖或原生模块变化时发布新的 Runtime Pack。
+日常开发和普通服务器部署使用Node.js 22.14.0 或更高版本。Runtime Pack 制作者仍必须记录实际打包的完整 Node 版本和 ABI；依赖或原生模块变化时发布新的 Runtime Pack。
 
 ### Server Bundle
 
@@ -157,7 +157,7 @@ manifest 核心字段如下：
   },
   "requires": {
     "runtimeApi": 1,
-    "node": ">=20.12.0",
+    "node": ">=22.14.0",
     "dependencyLock": "sha256:<package-lock digest>",
     "minDataSchema": 0,
     "targetDataSchema": 28
@@ -278,7 +278,7 @@ Session 服务当前是否可用；它不是所有运行模式的共同 ready �
   },
   "runtime": {
     "api": 1,
-    "node": "v20.12.0"
+    "node": "v24.18.0"
   },
   "database": {
     "ready": true,

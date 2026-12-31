@@ -29,6 +29,7 @@ process.once("exit", () => {
     else process.env.DATA_DIR = previousDataDirectory
     if (previousSocialDbPath === undefined) delete process.env.MULTI_SOCIAL_DB_PATH
     else process.env.MULTI_SOCIAL_DB_PATH = previousSocialDbPath
+    data.closeDatabase()
     fs.rmSync(databaseDirectory, { recursive: true, force: true })
 })
 

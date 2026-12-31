@@ -19,7 +19,10 @@ const { getDb } = require("../../src/data/db")
 const { resolveRuntimeDataPaths } = require("../../src/runtime/data-paths")
 
 const parent = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "schema20-resources-"))
-process.on("exit", () => fs.rmSync(parent, { recursive: true, force: true }))
+process.on("exit", () => {
+    data.closeDatabase()
+    fs.rmSync(parent, { recursive: true, force: true })
+})
 const paths = resolveRuntimeDataPaths({ DATA_DIR: path.join(parent, "data") })
 
 data.initializeDatabase({ paths })

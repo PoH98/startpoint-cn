@@ -84,41 +84,19 @@ function instrumentExpiryStatements() {
         playerWrites: 0,
         transactions: 0,
     }
-    const originalPrepare = database.prepare
     const originalTransaction = database.transaction
     function countExecution(sql) {
-        if (/SELECT id, amount FROM players_items WHERE player_id = \?/i.test(sql)) {
+        if (/SELECT id, amount FROM players_items WHERE player_id = \d+/i.test(sql)) {
             counts.candidateReads++
-        } else if (/FROM players WHERE id = \?/i.test(sql)) {
+        } else if (/FROM players WHERE id = \d+/i.test(sql)) {
             counts.playerReads++
-        } else if (/UPDATE players_items SET amount = \?/i.test(sql)) {
+        } else if (/UPDATE players_items SET amount = \d+/i.test(sql)) {
             counts.itemWrites++
         } else if (/UPDATE players SET /i.test(sql)) {
             counts.playerWrites++
         }
     }
-    database.prepare = function countedPrepare(statement) {
-        const sql = String(statement).replace(/\s+/g, " ").trim()
-        const prepared = originalPrepare.call(this, statement)
-        let proxy
-        proxy = new Proxy(prepared, {
-            get(target, property) {
-                const value = Reflect.get(target, property, target)
-                if (typeof value !== "function") return value
-                if (["all", "get", "iterate", "run"].includes(property)) {
-                    return (...args) => {
-                        countExecution(sql)
-                        return Reflect.apply(value, target, args)
-                    }
-                }
-                return (...args) => {
-                    const result = Reflect.apply(value, target, args)
-                    return result === target ? proxy : result
-                }
-            },
-        })
-        return proxy
-    }
+    traceExpiry = sql => countExecution(sql.replace(/\s+/g, " ").trim())
     database.transaction = (...args) => {
         counts.transactions++
         return originalTransaction.call(database, ...args)
@@ -126,7 +104,7 @@ function instrumentExpiryStatements() {
     return {
         counts,
         restore() {
-            database.prepare = originalPrepare
+            traceExpiry = null
             database.transaction = originalTransaction
         },
     }
@@ -152,8 +130,11 @@ function measureSettlement(playerId) {
     }
 }
 
+let traceExpiry = null
 test.before(() => {
-    database = data.initializeDatabase()
+    database = data.initializeDatabase({
+        databaseFactory: file => new (require("better-sqlite3"))(file, { verbose: sql => traceExpiry?.(sql) }),
+    })
 })
 
 test.after(() => {

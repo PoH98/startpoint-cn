@@ -343,8 +343,8 @@ test("asset audit CLI accepts one source root and a stable output format", () =>
         "--runtime-root", "/bundle/assets",
         "--format", "json",
     ], "/project"), {
-        sourceRoot: "/content/source/orderedmap",
-        runtimeRoot: "/bundle/assets",
+        sourceRoot: path.resolve("/content/source/orderedmap"),
+        runtimeRoot: path.resolve("/bundle/assets"),
         format: "json",
     })
     for (const argv of [

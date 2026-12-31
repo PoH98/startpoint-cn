@@ -239,6 +239,7 @@ test("projects the complete single finish success envelope without mutating its 
             item_list: { 301: 9, 501: 22 },
             raid_event: { event_id: 12 },
             rush_event: { high_score: 1234 },
+            solo_time_attack_event: null,
             carnival_event: { total_best_score: 9876 },
             score_attack_event: { main_character_ids: { 0: 101 }, reward_ids: [77] },
             user_daily_challenge_point_list: [{ event_id: 4, point: 2 }],

@@ -179,7 +179,7 @@ function cleanExpiredRooms(timing: RoomCleanupTiming) {
 export function startRoomCleanup(options: RoomCleanupOptions = {}): void {
     if (cleanupTimer) return;
 
-    const createInterval = options.createInterval ?? setInterval;
+    const createInterval: NonNullable<RoomCleanupOptions["createInterval"]> = options.createInterval ?? setInterval;
     const clearIntervalHandle = options.clearInterval ?? clearInterval;
     const timing: RoomCleanupTiming = Object.freeze({
         incompleteExpiryMs: options.incompleteExpiryMs ?? DEFAULT_INCOMPLETE_EXPIRY_MS,

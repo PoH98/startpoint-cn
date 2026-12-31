@@ -22,6 +22,8 @@ interface ShopItem {
     availableFrom: string;
     availableUntil: string | null;
     stock: number;
+    maxFrequency?: number;
+    monthlyStock?: number;
     userCost?: { type: number; amount: number };
     shopCategoryId?: number;
     groupId?: number;
@@ -84,6 +86,8 @@ function parseCdnEntry(productId: string, raw: string[]): ShopItem | null {
         availableFrom,
         availableUntil,
         stock,
+        ...(Number(raw[22]) > 0 ? { maxFrequency: Number(raw[22]) } : {}),
+        ...(Number(raw[24]) > 0 ? { monthlyStock: Number(raw[24]) } : {}),
     };
 }
 
@@ -154,7 +158,7 @@ function main() {
     console.log(`  Added (from CDN): ${addedCount}`);
     console.log(`  Dropped (no valid CN source): ${droppedCount}`);
 
-    fs.writeFileSync(OUTPUT, JSON.stringify(newData, null, 2));
+    fs.writeFileSync(OUTPUT, JSON.stringify(newData, null, 2) + "\n");
     console.log(`\nWritten: ${OUTPUT}`);
 }
 
